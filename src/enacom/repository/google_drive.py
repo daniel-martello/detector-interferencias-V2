@@ -4,8 +4,10 @@ import zipfile
 import numpy as np
 import pandas as pd
 from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv()
 
-ZIP_FILE_ID =  os.environ.get("ZIP_ID_FILE")
+ZIP_FILE_ID =  os.environ.get("ZIP_FILE_ID")
 
 ZIP_DEST = os.environ.get("ZIP_DESTINATION")
 EXTRACT_DIR = os.environ.get("EXTRACT_DIR")
@@ -13,7 +15,8 @@ OUTPUT_FILE = os.environ.get("OUTPUT_FILE")
 
 def download_zip():
     if not os.path.exists(ZIP_DEST):
-        url = f'https://drive.google.com/file/d/id={ZIP_FILE_ID}'
+        url = f'https://drive.google.com/uc?id={ZIP_FILE_ID}'
+        print(url)
         print(f"Downloading ZIP from Google Drive...")
         gdown.download(url, ZIP_DEST, quiet=False)
 
