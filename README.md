@@ -12,8 +12,17 @@
    git clone https://github.com/tuusuario/tu-repo.git
    cd tu-repo
 
-2. **Instalar poetry**
+2. **Instalar poetry y correr el venv**
    ```bash
+   python -m venv ~/.venvs/poetry-env
+   source ~/.venvs/poetry-env/bin/activate
+   ```
+    o si usas Windows:
+    ```bash
+    python -m venv %USERPROFILE%\.venvs\poetry-env
+    .\%USERPROFILE%\.venvs\poetry-env\Scripts\activate
+    ```
+      ```bash
    pip install poetry
    ```
    
@@ -24,7 +33,9 @@
   
 4. **establecer variables de entorno**
  
-5.**Correr el proyecto:**
+5. **crear carpeta ./data fuera del src**
+   
+6. **Correr el proyecto:**
    ```bash
    poetry run python main.py
    ```
