@@ -20,7 +20,7 @@ def load_all(folder):
             vectores.append(vec)
     return np.vstack(vectores)
 
-# ==== MAIN ====
+
 if __name__ == "__main__":
     print("Loading data...")
     X = load_all(FOLDER)
@@ -32,7 +32,6 @@ if __name__ == "__main__":
     print("Predicting...")
     predictions = model.predict(X)
 
-    # Mostrar resultados
     for i, pred in enumerate(predictions):
         estado = "NORMAL" if pred == 1 else "ANÓMALO"
         print(f"Archivo {i+1}: {estado}")
