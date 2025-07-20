@@ -1,0 +1,1772 @@
+[
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "max_samples": "auto",
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.66,
+    "synthetic_detected": 33
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "max_samples": 100,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.46,
+    "synthetic_detected": 23
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "max_samples": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.62,
+    "synthetic_detected": 31
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "max_samples": "auto",
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.9,
+    "synthetic_detected": 45
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "max_samples": 100,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.26,
+    "synthetic_detected": 13
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "max_samples": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.48,
+    "synthetic_detected": 24
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "max_samples": "auto",
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.6,
+    "synthetic_detected": 30
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "max_samples": 100,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.32,
+    "synthetic_detected": 16
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "max_samples": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.2,
+    "synthetic_detected": 10
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "max_samples": "auto",
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.96,
+    "synthetic_detected": 48
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "max_samples": 100,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.72,
+    "synthetic_detected": 36
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "max_samples": 200,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.86,
+    "synthetic_detected": 43
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "max_samples": "auto",
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.98,
+    "synthetic_detected": 49
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "max_samples": 100,
+    "fp_rate": 0.007233273056057866,
+    "accuracy_normal": 0.9927667269439421,
+    "synthetic_detection_rate": 0.88,
+    "synthetic_detected": 44
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "max_samples": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.88,
+    "synthetic_detected": 44
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "max_samples": "auto",
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "max_samples": 100,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 0.96,
+    "synthetic_detected": 48
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "max_samples": 200,
+    "fp_rate": 0.007233273056057866,
+    "accuracy_normal": 0.9927667269439421,
+    "synthetic_detection_rate": 0.94,
+    "synthetic_detected": 47
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "max_samples": "auto",
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 0.98,
+    "synthetic_detected": 49
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "max_samples": 100,
+    "fp_rate": 0.009041591320072333,
+    "accuracy_normal": 0.9909584086799277,
+    "synthetic_detection_rate": 0.9,
+    "synthetic_detected": 45
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "max_samples": 200,
+    "fp_rate": 0.009041591320072333,
+    "accuracy_normal": 0.9909584086799277,
+    "synthetic_detection_rate": 0.96,
+    "synthetic_detected": 48
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "max_samples": "auto",
+    "fp_rate": 0.018083182640144666,
+    "accuracy_normal": 0.9819168173598554,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "max_samples": 100,
+    "fp_rate": 0.009041591320072333,
+    "accuracy_normal": 0.9909584086799277,
+    "synthetic_detection_rate": 0.92,
+    "synthetic_detected": 46
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "max_samples": 200,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "max_samples": "auto",
+    "fp_rate": 0.014466546112115732,
+    "accuracy_normal": 0.9855334538878843,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "max_samples": 100,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "max_samples": 200,
+    "fp_rate": 0.012658227848101266,
+    "accuracy_normal": 0.9873417721518988,
+    "synthetic_detection_rate": 0.98,
+    "synthetic_detected": 49
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "max_samples": "auto",
+    "fp_rate": 0.0216998191681736,
+    "accuracy_normal": 0.9783001808318263,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "max_samples": 100,
+    "fp_rate": 0.02531645569620253,
+    "accuracy_normal": 0.9746835443037974,
+    "synthetic_detection_rate": 0.9,
+    "synthetic_detected": 45
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "max_samples": 200,
+    "fp_rate": 0.028933092224231464,
+    "accuracy_normal": 0.9710669077757685,
+    "synthetic_detection_rate": 0.98,
+    "synthetic_detected": 49
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "max_samples": "auto",
+    "fp_rate": 0.0216998191681736,
+    "accuracy_normal": 0.9783001808318263,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "max_samples": 100,
+    "fp_rate": 0.019891500904159132,
+    "accuracy_normal": 0.9801084990958409,
+    "synthetic_detection_rate": 0.96,
+    "synthetic_detected": 48
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "max_samples": 200,
+    "fp_rate": 0.027124773960216998,
+    "accuracy_normal": 0.972875226039783,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "max_samples": "auto",
+    "fp_rate": 0.019891500904159132,
+    "accuracy_normal": 0.9801084990958409,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "max_samples": 100,
+    "fp_rate": 0.02531645569620253,
+    "accuracy_normal": 0.9746835443037974,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "max_samples": 200,
+    "fp_rate": 0.0216998191681736,
+    "accuracy_normal": 0.9783001808318263,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 50,
+    "max_samples": "auto",
+    "fp_rate": 0.054249547920433995,
+    "accuracy_normal": 0.945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 50,
+    "max_samples": 100,
+    "fp_rate": 0.04701627486437613,
+    "accuracy_normal": 0.9529837251356239,
+    "synthetic_detection_rate": 0.98,
+    "synthetic_detected": 49
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 50,
+    "max_samples": 200,
+    "fp_rate": 0.05786618444846293,
+    "accuracy_normal": 0.9421338155515371,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 100,
+    "max_samples": "auto",
+    "fp_rate": 0.06329113924050633,
+    "accuracy_normal": 0.9367088607594937,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 100,
+    "max_samples": 100,
+    "fp_rate": 0.04701627486437613,
+    "accuracy_normal": 0.9529837251356239,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 100,
+    "max_samples": 200,
+    "fp_rate": 0.05605786618444846,
+    "accuracy_normal": 0.9439421338155516,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 200,
+    "max_samples": "auto",
+    "fp_rate": 0.05786618444846293,
+    "accuracy_normal": 0.9421338155515371,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 200,
+    "max_samples": 100,
+    "fp_rate": 0.04701627486437613,
+    "accuracy_normal": 0.9529837251356239,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Isolation Forest",
+    "contamination": 0.05,
+    "n_estimators": 200,
+    "max_samples": 200,
+    "fp_rate": 0.06329113924050633,
+    "accuracy_normal": 0.9367088607594937,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "fp_rate": 0.012658227848101266,
+    "accuracy_normal": 0.9873417721518988,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "fp_rate": 0.014466546112115732,
+    "accuracy_normal": 0.9855334538878843,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "fp_rate": 0.019891500904159132,
+    "accuracy_normal": 0.9801084990958409,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "fp_rate": 0.019891500904159132,
+    "accuracy_normal": 0.9801084990958409,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 2,
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "fp_rate": 0.019891500904159132,
+    "accuracy_normal": 0.9801084990958409,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "fp_rate": 0.009041591320072333,
+    "accuracy_normal": 0.9909584086799277,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "fp_rate": 0.009041591320072333,
+    "accuracy_normal": 0.9909584086799277,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "fp_rate": 0.023508137432188065,
+    "accuracy_normal": 0.976491862567812,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "fp_rate": 0.0162748643761302,
+    "accuracy_normal": 0.9837251356238698,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "fp_rate": 0.018083182640144666,
+    "accuracy_normal": 0.9819168173598554,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "fp_rate": 0.03616636528028933,
+    "accuracy_normal": 0.9638336347197106,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "fp_rate": 0.028933092224231464,
+    "accuracy_normal": 0.9710669077757685,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 3,
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "fp_rate": 0.027124773960216998,
+    "accuracy_normal": 0.972875226039783,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "fp_rate": 0.007233273056057866,
+    "accuracy_normal": 0.9927667269439421,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "fp_rate": 0.018083182640144666,
+    "accuracy_normal": 0.9819168173598554,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "fp_rate": 0.0216998191681736,
+    "accuracy_normal": 0.9783001808318263,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 5,
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "fp_rate": 0.018083182640144666,
+    "accuracy_normal": 0.9819168173598554,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "fp_rate": 0.007233273056057866,
+    "accuracy_normal": 0.9927667269439421,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "fp_rate": 0.02531645569620253,
+    "accuracy_normal": 0.9746835443037974,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "fp_rate": 0.019891500904159132,
+    "accuracy_normal": 0.9801084990958409,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 8,
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "fp_rate": 0.02531645569620253,
+    "accuracy_normal": 0.9746835443037974,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.001,
+    "n_estimators": 50,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.001,
+    "n_estimators": 100,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.001,
+    "n_estimators": 200,
+    "fp_rate": 0.0,
+    "accuracy_normal": 1.0,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.005,
+    "n_estimators": 50,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.005,
+    "n_estimators": 100,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.005,
+    "n_estimators": 200,
+    "fp_rate": 0.0018083182640144665,
+    "accuracy_normal": 0.9981916817359855,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.01,
+    "n_estimators": 50,
+    "fp_rate": 0.007233273056057866,
+    "accuracy_normal": 0.9927667269439421,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.01,
+    "n_estimators": 100,
+    "fp_rate": 0.012658227848101266,
+    "accuracy_normal": 0.9873417721518988,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.01,
+    "n_estimators": 200,
+    "fp_rate": 0.003616636528028933,
+    "accuracy_normal": 0.9963833634719711,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.02,
+    "n_estimators": 50,
+    "fp_rate": 0.0216998191681736,
+    "accuracy_normal": 0.9783001808318263,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.02,
+    "n_estimators": 100,
+    "fp_rate": 0.0216998191681736,
+    "accuracy_normal": 0.9783001808318263,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "PCA + Isolation Forest",
+    "n_components": 10,
+    "contamination": 0.02,
+    "n_estimators": 200,
+    "fp_rate": 0.012658227848101266,
+    "accuracy_normal": 0.9873417721518988,
+    "synthetic_detection_rate": 0.0,
+    "synthetic_detected": 0
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 100,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 100,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 100,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 100,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 200,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 200,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 200,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 200,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 500,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 500,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 500,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4,)",
+    "max_iter": 500,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 100,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 100,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 100,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 100,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 200,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 200,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 200,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 200,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 500,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 500,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 500,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8,)",
+    "max_iter": 500,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 100,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 100,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 100,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 100,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 200,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 200,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 200,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 200,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 500,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 500,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 500,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16,)",
+    "max_iter": 500,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(4, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 100,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 200,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(8, 4)",
+    "max_iter": 500,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 100,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 100,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 100,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 100,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 200,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 200,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 200,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 200,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 500,
+    "threshold_percentile": 95,
+    "fp_rate": 0.05063291139240506,
+    "accuracy_normal": 0.9493670886075949,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 500,
+    "threshold_percentile": 97,
+    "fp_rate": 0.03074141048824593,
+    "accuracy_normal": 0.969258589511754,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 500,
+    "threshold_percentile": 99,
+    "fp_rate": 0.0108499095840868,
+    "accuracy_normal": 0.9891500904159132,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  },
+  {
+    "model": "Autoencoder",
+    "hidden_layers": "(16, 8)",
+    "max_iter": 500,
+    "threshold_percentile": 99.5,
+    "fp_rate": 0.0054249547920434,
+    "accuracy_normal": 0.9945750452079566,
+    "synthetic_detection_rate": 1.0,
+    "synthetic_detected": 50
+  }
+]
