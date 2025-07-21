@@ -1,7 +1,7 @@
 import numpy as np
 
 
-def generate_anomalous_samples(X_train, n_samples=50, pad_ratio=0.5, method="uniform", noise_factor=3.0):
+def generate_anomalous_samples(X_train, n_samples=2000, pad_ratio=0.5, method="uniform", noise_factor=3.0):
     n_features = X_train.shape[1]
 
     mins = X_train.min(axis=0)
@@ -29,9 +29,13 @@ def test_random_samples(model, X_train, n_rand=50, pad_ratio=0.5, **gen_kwargs):
     X_rand = generate_anomalous_samples(X_train, n_samples=n_rand,
                                         pad_ratio=pad_ratio, **gen_kwargs)
     y_rand = model.predict(X_rand)
-    n_anom = np.sum(y_rand == -1)
-    print(f"\nDe {n_rand} muestras sintéticas ({gen_kwargs['method']}), "
-          f"{n_anom} fueron marcadas ANÓMALAS:")
+    n_anom = int(np.sum(y_rand == -1))
+    results = []
     for i, pred in enumerate(y_rand, 1):
         label = "ANÓMALO" if pred == -1 else "NORMAL"
-        print(f"  Sample {i:02d}: {label}")
+        results.append({"sample": i, "prediction": int(pred), "label": label})
+    return {
+        "n_anom": n_anom,
+        "n_rand": int(n_rand),
+        "details": results
+    }

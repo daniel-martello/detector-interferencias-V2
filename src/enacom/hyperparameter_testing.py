@@ -9,9 +9,9 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.neural_network import MLPRegressor
 import json
 from datetime import datetime
-from src.enacom.generate_random_samples import generate_anomalous_samples
-
-ROOT_FOLDER = "data/frecs"
+from src.enacom.generate_random_samples import generate_anomalous_samples, test_random_samples
+from src.enacom.ai_models.local_outlier_factor import train_lof, predict_lof
+from src.enacom.ai_models.elliptic_envelope import train_elliptic_envelope, predict_elliptic_envelope
 
 def load_txt(path):
     """Carga un archivo TXT y retorna los valores de nivel."""
@@ -30,9 +30,12 @@ def collect_vectors(root_folder):
     print(f"{len(vectores)} vectores cargados")
     return vectores
 
-def prepare_data():
-    """Prepara los datos para el entrenamiento."""
-    vectores = collect_vectors(ROOT_FOLDER)
+def prepare_data(root_folder):
+    print("PWD:", os.getcwd())
+    print("Archivos en carpeta:", os.listdir(root_folder))
+    vectores = collect_vectors(root_folder)
+    if not vectores:
+        raise ValueError(f"No se encontraron archivos .txt en {root_folder}")
     min_len = min(len(v) for v in vectores)
     X = np.vstack([v[:min_len] for v in vectores])
     X_train, X_test = train_test_split(X, test_size=0.2, shuffle=True, random_state=42)
@@ -68,6 +71,9 @@ def test_isolation_forest_hyperparameters(X_train, X_test):
                     y_synthetic_pred = model.predict(X_synthetic)
                     synthetic_detection_rate = np.mean(y_synthetic_pred == -1)
                     
+                    random_test = test_random_samples(model, X_train, n_rand=50, pad_ratio=0.5, method="gaussian", noise_factor=1.0)
+                    random_fn = sum(1 for d in random_test["details"] if d["prediction"] != -1)  # -1 = anómalo
+                    random_acc = 1 - (random_fn / random_test["n_rand"])
                     result = {
                         'model': 'Isolation Forest',
                         'contamination': contamination,
@@ -76,7 +82,10 @@ def test_isolation_forest_hyperparameters(X_train, X_test):
                         'fp_rate': fp_rate,
                         'accuracy_normal': accuracy_normal,
                         'synthetic_detection_rate': synthetic_detection_rate,
-                        'synthetic_detected': int(synthetic_detection_rate * 50)
+                        'synthetic_detected': int(synthetic_detection_rate * 50),
+                        'random_samples': random_test,
+                        'random_fn': random_fn,
+                        'random_acc': random_acc
                     }
                     results.append(result)
                     print(f"IF - cont:{contamination}, n_est:{n_estimators}, max_samp:{max_samples} - "
@@ -123,6 +132,9 @@ def test_pca_isolation_forest_hyperparameters(X_train, X_test):
                     y_synthetic_pred = model.predict(X_synthetic_pca)
                     synthetic_detection_rate = np.mean(y_synthetic_pred == -1)
                     
+                    random_test = test_random_samples(model, X_train_pca, n_rand=50, pad_ratio=0.5, method="gaussian", noise_factor=1.0)
+                    random_fn = sum(1 for d in random_test["details"] if d["prediction"] != -1)  # -1 = anómalo
+                    random_acc = 1 - (random_fn / random_test["n_rand"])
                     result = {
                         'model': 'PCA + Isolation Forest',
                         'n_components': n_components,
@@ -131,7 +143,10 @@ def test_pca_isolation_forest_hyperparameters(X_train, X_test):
                         'fp_rate': fp_rate,
                         'accuracy_normal': accuracy_normal,
                         'synthetic_detection_rate': synthetic_detection_rate,
-                        'synthetic_detected': int(synthetic_detection_rate * 50)
+                        'synthetic_detected': int(synthetic_detection_rate * 50),
+                        'random_samples': random_test,
+                        'random_fn': random_fn,
+                        'random_acc': random_acc
                     }
                     results.append(result)
                     print(f"PCA+IF - n_comp:{n_components}, cont:{contamination}, n_est:{n_estimators} - "
@@ -184,6 +199,9 @@ def test_autoencoder_hyperparameters(X_train, X_test):
                     y_synthetic_pred = (mse_synthetic > threshold).astype(int)
                     synthetic_detection_rate = np.mean(y_synthetic_pred == 1)
                     
+                    random_test = test_random_samples(autoencoder, X_train_scaled, n_rand=50, pad_ratio=0.5, method="gaussian", noise_factor=1.0)
+                    random_fn = sum(1 for d in random_test["details"] if d["prediction"] != -1)  # -1 = anómalo
+                    random_acc = 1 - (random_fn / random_test["n_rand"])
                     result = {
                         'model': 'Autoencoder',
                         'hidden_layers': str(hidden_layers),
@@ -192,7 +210,10 @@ def test_autoencoder_hyperparameters(X_train, X_test):
                         'fp_rate': fp_rate,
                         'accuracy_normal': accuracy_normal,
                         'synthetic_detection_rate': synthetic_detection_rate,
-                        'synthetic_detected': int(synthetic_detection_rate * 50)
+                        'synthetic_detected': int(synthetic_detection_rate * 50),
+                        'random_samples': random_test,
+                        'random_fn': random_fn,
+                        'random_acc': random_acc
                     }
                     results.append(result)
                     print(f"AE - hidden:{hidden_layers}, max_iter:{max_iter}, thresh:{threshold_percentile} - "
@@ -232,6 +253,9 @@ def test_one_class_svm_hyperparameters(X_train, X_test):
                     y_synthetic_pred = model.predict(X_synthetic)
                     synthetic_detection_rate = np.mean(y_synthetic_pred == -1)
                     
+                    random_test = test_random_samples(model, X_train, n_rand=50, pad_ratio=0.5, method="gaussian", noise_factor=1.0)
+                    random_fn = sum(1 for d in random_test["details"] if d["prediction"] != -1)  # -1 = anómalo
+                    random_acc = 1 - (random_fn / random_test["n_rand"])
                     result = {
                         'model': 'One-Class SVM',
                         'nu': nu,
@@ -240,7 +264,10 @@ def test_one_class_svm_hyperparameters(X_train, X_test):
                         'fp_rate': fp_rate,
                         'accuracy_normal': accuracy_normal,
                         'synthetic_detection_rate': synthetic_detection_rate,
-                        'synthetic_detected': int(synthetic_detection_rate * 50)
+                        'synthetic_detected': int(synthetic_detection_rate * 50),
+                        'random_samples': random_test,
+                        'random_fn': random_fn,
+                        'random_acc': random_acc
                     }
                     results.append(result)
                     print(f"SVM - nu:{nu}, kernel:{kernel}, gamma:{gamma} - "
@@ -251,37 +278,95 @@ def test_one_class_svm_hyperparameters(X_train, X_test):
     
     return results
 
-def generate_report(all_results):
-    """Genera un reporte completo de los resultados."""
+def test_lof_hyperparameters(X_train, X_test):
+    results = []
+    n_neighbors_values = [5, 10, 20, 40]
+    contamination_values = [0.01, 0.05, 0.1]
+    for n_neighbors in n_neighbors_values:
+        for contamination in contamination_values:
+            try:
+                model = train_lof(X_train, n_neighbors=n_neighbors, contamination=contamination)
+                y_test_pred = predict_lof(model, X_test)
+                fp_rate = np.mean(y_test_pred == -1)
+                accuracy_normal = np.mean(y_test_pred == 1)
+                random_test = test_random_samples(model, X_train, n_rand=50, pad_ratio=0.5, method="gaussian", noise_factor=1.0)
+                random_fn = sum(1 for d in random_test["details"] if d["prediction"] != -1)
+                random_acc = 1 - (random_fn / random_test["n_rand"])
+                result = {
+                    'model': 'Local Outlier Factor',
+                    'n_neighbors': n_neighbors,
+                    'contamination': contamination,
+                    'fp_rate': fp_rate,
+                    'accuracy_normal': accuracy_normal,
+                    'random_samples': random_test,
+                    'random_fn': random_fn,
+                    'random_acc': random_acc
+                }
+                results.append(result)
+                print(f"LOF - n_neighbors:{n_neighbors}, contamination:{contamination} - FP:{fp_rate:.3f}, Acc:{accuracy_normal:.3f}, RandAcc:{random_acc:.3f}")
+            except Exception as e:
+                print(f"Error en LOF con params: {n_neighbors}, {contamination}: {e}")
+    return results
+
+def test_elliptic_envelope_hyperparameters(X_train, X_test):
+    results = []
+    contamination_values = [0.01, 0.05, 0.1]
+    for contamination in contamination_values:
+        try:
+            model = train_elliptic_envelope(X_train, contamination=contamination)
+            y_test_pred = predict_elliptic_envelope(model, X_test)
+            fp_rate = np.mean(y_test_pred == -1)
+            accuracy_normal = np.mean(y_test_pred == 1)
+            random_test = test_random_samples(model, X_train, n_rand=50, pad_ratio=0.5, method="gaussian", noise_factor=1.0)
+            random_fn = sum(1 for d in random_test["details"] if d["prediction"] != -1)
+            random_acc = 1 - (random_fn / random_test["n_rand"])
+            result = {
+                'model': 'Elliptic Envelope',
+                'contamination': contamination,
+                'fp_rate': fp_rate,
+                'accuracy_normal': accuracy_normal,
+                'random_samples': random_test,
+                'random_fn': random_fn,
+                'random_acc': random_acc
+            }
+            results.append(result)
+            print(f"EllipticEnvelope - contamination:{contamination} - FP:{fp_rate:.3f}, Acc:{accuracy_normal:.3f}, RandAcc:{random_acc:.3f}")
+        except Exception as e:
+            print(f"Error en EllipticEnvelope con params: {contamination}: {e}")
+    return results
+
+def generate_report(all_results, tag=""):
+
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    report_filename = f"hyperparameter_test_report_{timestamp}.json"
+    tag = f"_{tag}" if tag else ""
+    report_filename = f"hyperparameter_test_report{tag}_{timestamp}.json"
     
-    # Guardar resultados completos
     with open(report_filename, 'w') as f:
         json.dump(all_results, f, indent=2)
     
-    # Crear resumen por modelo
     summary = {}
-    for model_name in ['Isolation Forest', 'PCA + Isolation Forest', 'Autoencoder', 'One-Class SVM']:
+    for model_name in ['Isolation Forest', 'PCA + Isolation Forest', 'Autoencoder', 'One-Class SVM', 'Local Outlier Factor', 'Elliptic Envelope']:
         model_results = [r for r in all_results if r['model'] == model_name]
         if model_results:
             summary[model_name] = {
                 'total_configurations': len(model_results),
                 'best_fp_rate': min(r['fp_rate'] for r in model_results),
                 'best_accuracy': max(r['accuracy_normal'] for r in model_results),
-                'best_synthetic_detection': max(r['synthetic_detection_rate'] for r in model_results),
+                'best_synthetic_detection': max(r.get('synthetic_detection_rate', 0) for r in model_results),
                 'avg_fp_rate': np.mean([r['fp_rate'] for r in model_results]),
                 'avg_accuracy': np.mean([r['accuracy_normal'] for r in model_results]),
-                'avg_synthetic_detection': np.mean([r['synthetic_detection_rate'] for r in model_results])
+                'avg_synthetic_detection': np.mean([r.get('synthetic_detection_rate', 0) for r in model_results]),
+                'best_random_acc': max(r.get('random_acc', 0) for r in model_results),
+                'avg_random_acc': np.mean([r.get('random_acc', 0) for r in model_results]),
+                'best_random_fn': min(r.get('random_fn', 0) for r in model_results),
+                'avg_random_fn': np.mean([r.get('random_fn', 0) for r in model_results]),
             }
     
-    # Guardar resumen
-    summary_filename = f"hyperparameter_summary_{timestamp}.json"
+    summary_filename = f"hyperparameter_summary{tag}_{timestamp}.json"
     with open(summary_filename, 'w') as f:
         json.dump(summary, f, indent=2)
     
-    # Crear reporte en texto
-    text_report_filename = f"hyperparameter_text_report_{timestamp}.txt"
+    text_report_filename = f"hyperparameter_text_report{tag}_{timestamp}.txt"
     with open(text_report_filename, 'w') as f:
         f.write("REPORTE DE PRUEBAS DE HIPERPARÁMETROS\n")
         f.write("=" * 50 + "\n\n")
@@ -298,27 +383,30 @@ def generate_report(all_results):
             f.write(f"Promedio FP: {stats['avg_fp_rate']:.4f}\n")
             f.write(f"Promedio precisión: {stats['avg_accuracy']:.4f}\n")
             f.write(f"Promedio detección sintética: {stats['avg_synthetic_detection']:.4f}\n")
+            f.write(f"Mejor accuracy random: {stats['best_random_acc']:.4f}\n")
+            f.write(f"Promedio accuracy random: {stats['avg_random_acc']:.4f}\n")
+            f.write(f"Mejor (mínimo) falsos negativos random: {stats['best_random_fn']}\n")
+            f.write(f"Promedio falsos negativos random: {stats['avg_random_fn']:.2f}\n")
         
         # Top 5 configuraciones por modelo
         f.write("\n\nTOP 5 CONFIGURACIONES POR MODELO\n")
         f.write("=" * 40 + "\n")
         
-        for model_name in ['Isolation Forest', 'PCA + Isolation Forest', 'Autoencoder', 'One-Class SVM']:
+        for model_name in ['Isolation Forest', 'PCA + Isolation Forest', 'Autoencoder', 'One-Class SVM', 'Local Outlier Factor', 'Elliptic Envelope']:
             model_results = [r for r in all_results if r['model'] == model_name]
             if model_results:
-                # Ordenar por score compuesto (baja FP, alta precisión, alta detección sintética)
+                # Score compuesto penalizando falsos negativos random
                 for r in model_results:
-                    r['composite_score'] = (1 - r['fp_rate']) * r['accuracy_normal'] * r['synthetic_detection_rate']
-                
+                    r['composite_score'] = (1 - r['fp_rate']) * r['accuracy_normal'] * r.get('random_acc', 1)
                 model_results.sort(key=lambda x: x['composite_score'], reverse=True)
-                
                 f.write(f"\n{model_name} - Top 5:\n")
                 for i, result in enumerate(model_results[:5], 1):
                     f.write(f"{i}. Score: {result['composite_score']:.4f} - ")
                     f.write(f"FP: {result['fp_rate']:.4f}, ")
                     f.write(f"Acc: {result['accuracy_normal']:.4f}, ")
-                    f.write(f"SynDet: {result['synthetic_detection_rate']:.4f} - ")
-                    
+                    f.write(f"RandAcc: {result.get('random_acc', 0):.4f}, ")
+                    f.write(f"FN_random:{result.get('random_fn', '-')}, ")
+                    f.write(f"SynDet: {result.get('synthetic_detection_rate', 0):.4f} - ")
                     # Mostrar parámetros específicos
                     if model_name == 'Isolation Forest':
                         f.write(f"cont:{result['contamination']}, n_est:{result['n_estimators']}, max_samp:{result['max_samples']}")
@@ -328,6 +416,10 @@ def generate_report(all_results):
                         f.write(f"hidden:{result['hidden_layers']}, max_iter:{result['max_iter']}, thresh:{result['threshold_percentile']}")
                     elif model_name == 'One-Class SVM':
                         f.write(f"nu:{result['nu']}, kernel:{result['kernel']}, gamma:{result['gamma']}")
+                    elif model_name == 'Local Outlier Factor':
+                        f.write(f"n_neighbors:{result['n_neighbors']}, contamination:{result['contamination']}")
+                    elif model_name == 'Elliptic Envelope':
+                        f.write(f"contamination:{result['contamination']}")
                     f.write("\n")
     
     print(f"\nReportes generados:")
@@ -337,12 +429,9 @@ def generate_report(all_results):
     
     return summary
 
-def main():
-    """Función principal que ejecuta todas las pruebas."""
-    print("Iniciando pruebas de hiperparámetros...")
-    
-    # Preparar datos
-    X_train, X_test = prepare_data()
+def main_for_folder(root_folder, tag):
+    print(f"\n=== Analizando dataset: {tag} ===")
+    X_train, X_test = prepare_data(root_folder)
     
     all_results = []
     
@@ -365,12 +454,24 @@ def main():
     print("\n=== Probando One-Class SVM ===")
     svm_results = test_one_class_svm_hyperparameters(X_train, X_test)
     all_results.extend(svm_results)
+
+    # Probar Local Outlier Factor
+    print("\n=== Probando Local Outlier Factor ===")
+    lof_results = test_lof_hyperparameters(X_train, X_test)
+    all_results.extend(lof_results)
+
+    # Probar Elliptic Envelope
+    print("\n=== Probando Elliptic Envelope ===")
+    ee_results = test_elliptic_envelope_hyperparameters(X_train, X_test)
+    all_results.extend(ee_results)
     
     # Generar reporte
     print("\n=== Generando reporte ===")
-    summary = generate_report(all_results)
+    summary = generate_report(all_results, tag)
     
-    print(f"\nPruebas completadas. Total de configuraciones probadas: {len(all_results)}")
+    print(f"\nReporte generado para {tag}")
 
 if __name__ == "__main__":
-    main() 
+    for subfolder in ["../../data/frecs/SMA", "../../data/frecs/FM"]:
+        tag = subfolder.split("/")[-1]
+        main_for_folder(subfolder, tag) 
