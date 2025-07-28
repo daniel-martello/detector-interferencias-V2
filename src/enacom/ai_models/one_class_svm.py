@@ -1,7 +1,7 @@
 from sklearn.svm import OneClassSVM
 
-def train_svm(X_train):
-    model = OneClassSVM(kernel='rbf', gamma='auto', nu=0.01)
+def train_svm(X_train, nu=0.01):
+    model = OneClassSVM(kernel='rbf', gamma='auto', nu=nu)
     model.fit(X_train)
     return model
 

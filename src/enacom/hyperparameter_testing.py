@@ -3,162 +3,163 @@ import json
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
+from sklearn.svm import OneClassSVM
 
-from src.enacom.ai_models.elliptic_envelope import train_elliptic_envelope, predict_elliptic_envelope
-from src.enacom.ai_models.isolation_forest import train_isolation_forest, predect_isolation_forest
+from src.enacom.ai_models.elliptic_envelope import predict_elliptic_envelope, train_elliptic_envelope
+from src.enacom.ai_models.isolation_forest import train_isolation_forest
 from src.enacom.ai_models.local_outlier_factor import train_lof, predict_lof
-from sklearn.decomposition import PCA
+from src.enacom.ai_models.one_class_svm import train_svm
+from src.enacom.ai_models.pca import train_pca_iforest, predict_pca_iforest
 
+# Parámetros
+contaminations = [0.001, 0.01, 0.05]
+n_estimators = [50, 100]
+max_samples_opts = ['auto', 100]
+n_components = [2, 5]
+nus = [0.005, 0.01, 0.02]
+lof_neighbors = [5, 10, 20, 40]
+lof_cont = [0.01, 0.05]
 
-def load_txt(path):
-    df = pd.read_csv(path, sep="\t", decimal=",", header=0,
-                     names=["frecuencia", "nivel"])
-    return df["nivel"].dropna().astype(float).values
-
-
-def collect_vectors(root_folder):
-    vectores = []
-    for dirpath, _, files in os.walk(root_folder):
-        for fn in files:
-            if fn.endswith(".txt"):
-                vectores.append(load_txt(os.path.join(dirpath, fn)))
-    return vectores
-
-
-def prepare_dataset(folder):
-    vecs = collect_vectors(folder)
-    min_len = min(len(v) for v in vecs)
-    X = np.vstack([v[:min_len] for v in vecs])
-    return X
-
+# --------------------------------------------------
+# Métricas
+# --------------------------------------------------
 
 def compute_metrics(y_pred, expected_label):
-    n_total = len(y_pred)
-    # Ground truth array
-    gt = np.full(n_total, expected_label)
-    # Predictions: -1 anomaly, +1 normal
+    n = len(y_pred)
+    gt = np.full(n, expected_label)
     tp = np.sum((y_pred == -1) & (gt == -1))
-    tn = np.sum((y_pred == 1) & (gt == 1))
-    fp = np.sum((y_pred == -1) & (gt == 1))
-    fn = np.sum((y_pred == 1) & (gt == -1))
-    accuracy = (tp + tn) / n_total
-    return {
-        'total_test': int(n_total),
-        'accuracy': float(accuracy),
-        'false_positives': int(fp),
-        'false_negatives': int(fn)
-    }
+    tn = np.sum((y_pred ==  1) & (gt ==  1))
+    fp = np.sum((y_pred == -1) & (gt ==  1))
+    fn = np.sum((y_pred ==  1) & (gt == -1))
+    accuracy = (tp + tn) / n if n>0 else 0.0
+    return {'total_test': int(n), 'accuracy': float(accuracy), 'false_positives': int(fp), 'false_negatives': int(fn)}
+
+# --------------------------------------------------
+# Carga y preparación de datos
+# --------------------------------------------------
+
+def load_txt(path):
+    df = pd.read_csv(path, sep='\t', decimal=',', header=0, names=['freq','nivel'])
+    return df['nivel'].dropna().astype(float).values
+
+def collect(folder):
+    data = []
+    for root, _, files in os.walk(folder):
+        for fn in files:
+            if fn.endswith('.txt'):
+                data.append(load_txt(os.path.join(root, fn)))
+    return data
+
+def prepare_data(folder_a, folder_b):
+    va = collect(folder_a)
+    vb = collect(folder_b)
+    gl = min(min(len(v) for v in va), min(len(v) for v in vb))
+    Xa = np.vstack([v[:gl] for v in va])
+    Xb = np.vstack([v[:gl] for v in vb])
+    return Xa, Xb
+
+# --------------------------------------------------
+# Experimentos cross-dataset con búsqueda de hiperparámetros
+# --------------------------------------------------
+
+# Rutas
+path_sma = '../../data/frecs/SMA'
+path_fm  = '../../data/frecs/FM'
+
+# Preparar y dividir
+X_sma, X_fm = prepare_data(path_sma, path_fm)
+X_sma_tr, X_sma_te = train_test_split(X_sma, test_size=0.2, random_state=42)
+X_fm_tr,  X_fm_te  = train_test_split(X_fm, test_size=0.2, random_state=42)
+
+# Hiperparámetros a explorar
+conts = [0.001, 0.01, 0.05]
+ests = [50, 100]
+msamps = ['auto', 100]
+comps = [2, 5]
+nus = [0.005, 0.01, 0.02]
+lof_neigh = [5, 10, 20, 40]
+lof_cont = [0.01, 0.05]
 
 
-def test_model(name, train_fn, predict_fn, X_train, X_test, expected_label, report):
-    model = train_fn(X_train)
-    y_pred, *rest = predict_fn(model, X_test)
-    stats = compute_metrics(y_pred, expected_label)
-    entry = {
-        'model': name,
-        'train_size': int(X_train.shape[0]),
-        'test_size': int(X_test.shape[0])
-    }
-    entry.update(stats)
-    report.append(entry)
+report = []
 
+# Isolation Forest
+for c in conts:
+    for n in ests:
+        for ms in msamps:
+            # Entrenar en FM
+            m_fm = train_isolation_forest(X_fm_tr, contamination=c, n_estimators=n, max_samples=ms)
+            r_in = compute_metrics(m_fm.predict(X_fm_te), 1)
+            r_cross = compute_metrics(m_fm.predict(X_sma), -1)
+            report.append({'model':'IsolationForest','train':'FM','cont':c,'n_est':n,'max_samp':ms,'in_domain':r_in,'cross_domain':r_cross})
+            # Entrenar en SMA
+            m_sma = train_isolation_forest(X_sma_tr, contamination=c, n_estimators=n, max_samples=ms)
+            r_in2 = compute_metrics(m_sma.predict(X_sma_te), 1)
+            r_cross2 = compute_metrics(m_sma.predict(X_fm), -1)
+            report.append({'model':'IsolationForest','train':'SMA','cont':c,'n_est':n,'max_samp':ms,'in_domain':r_in2,'cross_domain':r_cross2})
 
-def test_elliptic(name, X_train, X_test, expected_label, report):
-    n_samples, n_features = X_train.shape
-    if n_samples <= n_features:
-        pca = PCA(n_components=n_samples-1, random_state=42)
-        X_tr = pca.fit_transform(X_train)
-        X_te = pca.transform(X_test)
-    else:
-        X_tr, X_te = X_train, X_test
-    model = train_elliptic_envelope(X_tr)
-    y_pred = predict_elliptic_envelope(model, X_te)
-    stats = compute_metrics(y_pred, expected_label)
-    entry = {
-        'model': name,
-        'train_size': int(X_train.shape[0]),
-        'test_size': int(X_test.shape[0])
-    }
-    entry.update(stats)
-    report.append(entry)
+# PCA + Isolation Forest
+for comp in comps:
+    for c in conts:
+        for n in ests:
+            for ms in msamps:
+                pca, m_fm = train_pca_iforest(X_fm_tr, n_components=comp, contamination=c, n_estimators=n, max_samples=ms)
+                r_in = compute_metrics(predict_pca_iforest(pca, m_fm, X_fm_te), 1)
+                r_cross = compute_metrics(predict_pca_iforest(pca, m_fm, X_sma), -1)
+                report.append({'model':'PCA_IF','train':'FM','n_comp':comp,'cont':c,'n_est':n,'max_samp':ms,'in_domain':r_in,'cross_domain':r_cross})
+                pca2, m_sma = train_pca_iforest(X_sma_tr, n_components=comp, contamination=c, n_estimators=n, max_samples=ms)
+                r_in2 = compute_metrics(predict_pca_iforest(pca2, m_sma, X_sma_te), 1)
+                r_cross2 = compute_metrics(predict_pca_iforest(pca2, m_sma, X_fm), -1)
+                report.append({'model':'PCA_IF','train':'SMA','n_comp':comp,'cont':c,'n_est':n,'max_samp':ms,'in_domain':r_in2,'cross_domain':r_cross2})
 
+# One-Class SVM
+for nu in nus:
+    svm_fm = train_svm(X_fm_tr, nu=nu)
+    r_in = compute_metrics(svm_fm.predict(X_fm_te), 1)
+    r_cross = compute_metrics(svm_fm.predict(X_sma), -1)
+    report.append({'model':'OneClassSVM','train':'FM','nu':nu,'in_domain':r_in,'cross_domain':r_cross})
+    svm_sma = train_svm(X_sma_tr, nu=nu)
+    r_in2 = compute_metrics(svm_sma.predict(X_sma_te), 1)
+    r_cross2 = compute_metrics(svm_sma.predict(X_fm), -1)
+    report.append({'model':'OneClassSVM','train':'SMA','nu':nu,'in_domain':r_in2,'cross_domain':r_cross2})
 
-def main():
-    path_sma = '../../data/frecs/SMA'
-    path_fm = '../../data/frecs/FM'
+# Elliptic Envelope
+for c in conts:
+    try:
+        ee_fm = train_elliptic_envelope(X_fm_tr, contamination=c)
+        r_in = compute_metrics(predict_elliptic_envelope(ee_fm, X_fm_te), 1)
+        r_cross = compute_metrics(predict_elliptic_envelope(ee_fm, X_sma), -1)
+        report.append({'model':'EllipticEnvelope','train':'FM','cont':c,'in_domain':r_in,'cross_domain':r_cross})
+    except ValueError:
+        # Skip if covariance matrix not full rank or dimensions > samples
+        pass
+    try:
+        ee_sma = train_elliptic_envelope(X_sma_tr, contamination=c)
+        r_in2 = compute_metrics(predict_elliptic_envelope(ee_sma, X_sma_te), 1)
+        r_cross2 = compute_metrics(predict_elliptic_envelope(ee_sma, X_fm), -1)
+        report.append({'model':'EllipticEnvelope','train':'SMA','cont':c,'in_domain':r_in2,'cross_domain':r_cross2})
+    except ValueError:
+        pass
+# Local Outlier Factor
+for nn in lof_neigh:
+    for c in lof_cont:
+        lof_fm = train_lof(X_fm_tr, n_neighbors=nn, contamination=c)
+        r_in = compute_metrics(predict_lof(lof_fm, X_fm_te), 1)
+        r_cross = compute_metrics(predict_lof(lof_fm, X_sma), -1)
+        report.append({'model':'LocalOutlierFactor','train':'FM','n_neighbors':nn,'cont':c,'in_domain':r_in,'cross_domain':r_cross})
+        lof_sma = train_lof(X_sma_tr, n_neighbors=nn, contamination=c)
+        r_in2 = compute_metrics(predict_lof(lof_sma, X_sma_te), 1)
+        r_cross2 = compute_metrics(predict_lof(lof_sma, X_fm), -1)
+        report.append({'model':'LocalOutlierFactor','train':'SMA','n_neighbors':nn,'cont':c,'in_domain':r_in2,'cross_domain':r_cross2})
 
-    # Cargar y alinear datasets completos
-    # Obtener vectores de cada carpeta
-    vecs_sma = collect_vectors(path_sma)
-    vecs_fm = collect_vectors(path_fm)
-    # Longitud mínima común
-    global_min = min(min(len(v) for v in vecs_sma), min(len(v) for v in vecs_fm))
-    # Construir matrices alineadas
-    X_sma = np.vstack([v[:global_min] for v in vecs_sma])
-    X_fm = np.vstack([v[:global_min] for v in vecs_fm])
+title = 'Cross-Dataset Hyperparameter Report'
 
-    # Dividir 80/20 cada dataset por separado
-    X_sma_train, X_sma_test = train_test_split(X_sma, test_size=0.2, random_state=42)
-    X_fm_train, X_fm_test = train_test_split(X_fm, test_size=0.2, random_state=42)
-    X_sma_train, X_sma_test = train_test_split(X_sma, test_size=0.2, random_state=42)
-    X_fm_train, X_fm_test = train_test_split(X_fm, test_size=0.2, random_state=42)
-
-    report = []
-
-    # Isolation Forest: juntar evaluaciones in-domain y cross-domain en un solo reporte
-    # Entrenar con FM
-    model_fm = train_isolation_forest(X_fm_train)
-    y_fm_test, _ = predect_isolation_forest(model_fm, X_fm_test)
-    metrics_fm_test = compute_metrics(y_fm_test, 1)
-    y_sma_all, _ = predect_isolation_forest(model_fm, X_sma)
-    metrics_sma_all = compute_metrics(y_sma_all, -1)
-    report.append({
-        'model': 'IsolationForest_FM',
-        'train_size': int(X_fm_train.shape[0]),
-        'in_domain_test': metrics_fm_test,
-        'cross_domain_test': metrics_sma_all
-    })
-
-    # Isolation Forest: entrenar con SMA
-    model_sma = train_isolation_forest(X_sma_train)
-    y_sma_test, _ = predect_isolation_forest(model_sma, X_sma_test)
-    metrics_sma_test = compute_metrics(y_sma_test, 1)
-    y_fm_all, _ = predect_isolation_forest(model_sma, X_fm)
-    metrics_fm_all = compute_metrics(y_fm_all, -1)
-    report.append({
-        'model': 'IsolationForest_SMA',
-        'train_size': int(X_sma_train.shape[0]),
-        'in_domain_test': metrics_sma_test,
-        'cross_domain_test': metrics_fm_all
-    })
-
-    # Do same for Elliptic Envelope
-    test_elliptic('EE_FM_train_FMtest', X_fm_train, X_fm_test, 1, report)
-    test_elliptic('EE_FM_train_SMAall', X_fm_train, X_sma, -1, report)
-    test_elliptic('EE_SMA_train_SMAtest', X_sma_train, X_sma_test, 1, report)
-    test_elliptic('EE_SMA_train_FMall', X_sma_train, X_fm, -1, report)
-
-    # LOF
-    lof = train_lof(X_fm_train, n_neighbors=20, contamination=0.01)
-    y_lof_fm = predict_lof(lof, X_fm_test)
-    report.append({'model': 'LOF_FM_train_FMtest', **compute_metrics(y_lof_fm, 1),
-                   'train_size': int(X_fm_train.shape[0]), 'test_size': int(X_fm_test.shape[0])})
-    y_lof_sma_all = predict_lof(lof, X_sma)
-    report.append({'model': 'LOF_FM_train_SMAall', **compute_metrics(y_lof_sma_all, -1),
-                   'train_size': int(X_fm_train.shape[0]), 'test_size': int(X_sma.shape[0])})
-    lof2 = train_lof(X_sma_train, n_neighbors=20, contamination=0.01)
-    y_lof_sma = predict_lof(lof2, X_sma_test)
-    report.append({'model': 'LOF_SMA_train_SMAtest', **compute_metrics(y_lof_sma, 1),
-                   'train_size': int(X_sma_train.shape[0]), 'test_size': int(X_sma_test.shape[0])})
-    y_lof_fm_all = predict_lof(lof2, X_fm)
-    report.append({'model': 'LOF_SMA_train_FMall', **compute_metrics(y_lof_fm_all, -1),
-                   'train_size': int(X_sma_train.shape[0]), 'test_size': int(X_fm.shape[0])})
-
-    # Guardar JSON
-    out = os.getcwd()
-    with open(os.path.join(out, 'cross_dataset_report.json'), 'w') as f:
-        json.dump(report, f, indent=2)
-    print(f"Report saved to {out}")
-
-if __name__ == '__main__':
-    main()
+# Mostrar reporte como tabla y guardar en archivo
+pd.set_option('display.max_columns', None)
+pd.set_option('display.width', 200)
+df = pd.json_normalize(report, sep='.')
+output_path = os.path.join(os.getcwd(), 'cross_dataset_report.txt')
+with open(output_path, 'w') as f:
+    f.write(title + '\n')
+    f.write(df.to_string(index=False))
+print(f"Report saved to {output_path}")
