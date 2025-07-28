@@ -131,6 +131,29 @@ def main():
         'in_domain_test': metrics_sma_test,
         'cross_domain_test': metrics_fm_all
     })
+
+    # Do same for Elliptic Envelope
+    test_elliptic('EE_FM_train_FMtest', X_fm_train, X_fm_test, 1, report)
+    test_elliptic('EE_FM_train_SMAall', X_fm_train, X_sma, -1, report)
+    test_elliptic('EE_SMA_train_SMAtest', X_sma_train, X_sma_test, 1, report)
+    test_elliptic('EE_SMA_train_FMall', X_sma_train, X_fm, -1, report)
+
+    # LOF
+    lof = train_lof(X_fm_train, n_neighbors=20, contamination=0.01)
+    y_lof_fm = predict_lof(lof, X_fm_test)
+    report.append({'model': 'LOF_FM_train_FMtest', **compute_metrics(y_lof_fm, 1),
+                   'train_size': int(X_fm_train.shape[0]), 'test_size': int(X_fm_test.shape[0])})
+    y_lof_sma_all = predict_lof(lof, X_sma)
+    report.append({'model': 'LOF_FM_train_SMAall', **compute_metrics(y_lof_sma_all, -1),
+                   'train_size': int(X_fm_train.shape[0]), 'test_size': int(X_sma.shape[0])})
+    lof2 = train_lof(X_sma_train, n_neighbors=20, contamination=0.01)
+    y_lof_sma = predict_lof(lof2, X_sma_test)
+    report.append({'model': 'LOF_SMA_train_SMAtest', **compute_metrics(y_lof_sma, 1),
+                   'train_size': int(X_sma_train.shape[0]), 'test_size': int(X_sma_test.shape[0])})
+    y_lof_fm_all = predict_lof(lof2, X_fm)
+    report.append({'model': 'LOF_SMA_train_FMall', **compute_metrics(y_lof_fm_all, -1),
+                   'train_size': int(X_sma_train.shape[0]), 'test_size': int(X_fm.shape[0])})
+
     # Guardar JSON
     out = os.getcwd()
     with open(os.path.join(out, 'cross_dataset_report.json'), 'w') as f:
