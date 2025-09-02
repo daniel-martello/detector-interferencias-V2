@@ -1,3 +1,4 @@
+from datetime import datetime
 from fastapi import FastAPI
 from pydantic import BaseModel
 import joblib
@@ -11,6 +12,7 @@ class Sweep(BaseModel):
     mode: str
     freqs: list[int]
     powers: list[float]
+    timestamp: datetime
 
 app = FastAPI()
 
@@ -21,7 +23,8 @@ def predict(sweep: Sweep):
     pred = handle_prediction(mode,arr)
     return {
         "mode": sweep.mode,
-        "prediction": int(pred[0])
+        "prediction": int(pred[0]),
+        "timestamp": sweep.timestamp.strftime("%Y-%m-%d:%H-%M")
     }
 
 
