@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import plotly.offline as pyo
 import os
 from pathlib import Path
+import matplotlib.pyplot as plt
 
 # cargar modelo entrenado al inicio
 model = joblib.load("if_model.pkl")
@@ -25,6 +26,13 @@ def predict(sweep: Sweep):
     mode = sweep.mode
     arr = np.array(sweep.powers).reshape(1, -1)
     pred = handle_prediction(mode,arr)
+    if pred == -1:
+        generate_with_matplotlib(sweep, output_dir=f"anomalies")
+        generate_frequency_plot(sweep, output_dir=f"anomalies")
+    else:
+        generate_with_matplotlib(sweep)
+        generate_frequency_plot(sweep)
+
     return {
         "mode": sweep.mode,
         "prediction": int(pred[0]),
@@ -39,6 +47,58 @@ def handle_prediction(mode, arr):
         return sma_model.predict(arr)
     else:
         raise Exception(f"Invalid mode: {mode}")
+
+
+import matplotlib.pyplot as plt
+import numpy as np
+import os
+from pathlib import Path
+
+def generate_with_matplotlib(sweep: Sweep, output_dir: str = "plots") -> str:
+    """
+    Genera un gráfico estilo espectro (similar al que te pasaron) usando matplotlib
+    """
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+
+    # Pasar frecuencias a MHz
+    freqs_mhz = np.array(sweep.freqs) / 1e6
+
+    plt.figure(figsize=(12, 4))
+
+    # Línea estilo espectro
+    plt.plot(
+        freqs_mhz,
+        sweep.powers,
+        color="dodgerblue",
+        linewidth=0.8
+    )
+
+    # Etiquetas y estilo
+    plt.xlabel("Frecuencia (MHz)", fontsize=12)
+    plt.ylabel("Potencia (dBm)", fontsize=12)
+
+    # Invertir eje Y (como espectro real: 0 arriba, -140 abajo)
+    plt.gca().invert_yaxis()
+
+    # Límites automáticos pero con un poco de margen
+    plt.ylim(max(sweep.powers) + 5, min(sweep.powers) - 5)
+
+    # Ticks similares al de ellos
+    plt.xticks(np.linspace(min(freqs_mhz), max(freqs_mhz), 5))
+
+    # Estilo minimalista (sin grilla pesada)
+    plt.grid(False)
+    plt.tight_layout()
+
+    # Guardar
+    timestamp_str = sweep.timestamp.strftime("%Y%m%d_%H%M%S")
+    filename = f"{sweep.mode}_sweep_{timestamp_str}.png"
+    filepath = os.path.join(output_dir, filename)
+    plt.savefig(filepath, dpi=150, bbox_inches="tight", facecolor="white")
+    plt.close()
+
+    return filepath
+
 
 def generate_frequency_plot(sweep: Sweep, output_dir: str = "plots") -> str:
     """
@@ -63,8 +123,8 @@ def generate_frequency_plot(sweep: Sweep, output_dir: str = "plots") -> str:
         y=sweep.powers,
         mode='lines+markers',
         name=f'{sweep.mode} Sweep',
-        line=dict(color='blue', width=2),
-        marker=dict(size=6, color='red')
+        line=dict(color='blue', width=1),
+        marker=dict(size=0.7, color='red')
     ))
     
     # Configurar el layout
