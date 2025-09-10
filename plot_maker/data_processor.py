@@ -12,7 +12,7 @@ import numpy as np
 class DataProcessor:
     """Procesa archivos TXT y extrae datos de frecuencia y potencia"""
     
-    def __init__(self, base_path: str = "data/frecs"):
+    def __init__(self, base_path: str = "data_classes/frecs"):
         """
         Inicializa el procesador
         
