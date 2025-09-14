@@ -11,3 +11,4 @@ gdown~=5.2.0
 pandas~=2.3.1
 dotenv~=0.9.9
 python-dotenv~=1.1.1
+uvicorn[standard]
