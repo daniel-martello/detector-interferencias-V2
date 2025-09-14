@@ -7,7 +7,7 @@ import asyncio
 import os
 from pathlib import Path
 from starlette.middleware.cors import CORSMiddleware
-
+import json
 from src.enacom.api import server_mqtt
 
 # cargar modelo entrenado al inicio
@@ -54,6 +54,25 @@ app.add_middleware(
 
 clients = []
 
+@app.post("/device/config")
+async def update_config(config: dict):
+    """
+       Recibe un JSON con la configuración de la antena
+       y lo publica al broker MQTT para que la antena lo reciba.
+       """
+    try:
+        # Publicar al tópico MQTT que escuche la antena
+        topic = "antenna/config"
+        payload = json.dumps(config)
+
+        server_mqtt.client.publish(topic, payload)
+
+        return {"success": True, "message": "Configuración enviada a la antena"}
+    except Exception as e:
+        return {"success": False, "message": f"Error enviando config: {str(e)}"}
+
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     print("llego")
@@ -75,7 +94,8 @@ async def broadcast(clients,data: dict,png):
             json = {
                 "mode": data["mode"],
                 "timestamp": data["timestamp"],
-                "png": png
+                "png": png,
+                "center": data["center"],
             }
             print("enviado a cliente:", ws)
             await ws.send_json(json)
