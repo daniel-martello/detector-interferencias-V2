@@ -72,6 +72,25 @@ async def update_config(config: dict):
         return {"success": False, "message": f"Error enviando config: {str(e)}"}
 
 
+@app.post("/device/start")
+async def start_device():
+    try:
+        topic = "antenna/control"
+        payload = json.dumps({"action": "start"})
+        server_mqtt.client.publish(topic, payload)
+        return {"success": True, "message": "Comando START enviado"}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
+
+@app.post("/device/stop")
+async def stop_device():
+    try:
+        topic = "antenna/control"
+        payload = json.dumps({"action": "stop"})
+        server_mqtt.client.publish(topic, payload)
+        return {"success": True, "message": "Comando STOP enviado"}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
