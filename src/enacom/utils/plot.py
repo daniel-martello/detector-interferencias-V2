@@ -71,7 +71,7 @@ class Plot:
 
         return filepath
 
-    def generate_with_matplotlib(self,sweep: Sweep, output_dir: str = "plots") -> str:
+    def generate_with_matplotlib(self,sweep: Sweep, center,output_dir: str = "plots") -> str:
         """
         Genera un gráfico estilo espectro (similar al que te pasaron) usando matplotlib
         """
@@ -109,7 +109,8 @@ class Plot:
 
         # Guardar
         timestamp_str = sweep.timestamp.strftime("%Y%m%d_%H%M%S")
-        filename = f"{sweep.mode}_sweep_{timestamp_str}.png"
+        center_str = f"{center:.2f}".rstrip('0').rstrip('.')
+        filename = f"{sweep.mode}_sweep_{center_str}_{timestamp_str}.png"
         filepath = os.path.join(output_dir, filename)
         plt.savefig(filepath, dpi=150, bbox_inches="tight", facecolor="white")
         plt.close()
