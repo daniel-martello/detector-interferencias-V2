@@ -27,6 +27,9 @@ export const ConfigurationTab: React.FC = () => {
   const [isSending, setIsSending] = useState(false);
   const [lastSent, setLastSent] = useState<Date | null>(null);
   const [sendStatus, setSendStatus] = useState<'success' | 'error' | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
+  const [isStopping, setIsStopping] = useState(false);
+  const [deviceStatus, setDeviceStatus] = useState<'running' | 'stopped' | null>(null);
 
   const handleConfigChange = (key: keyof DeviceConfig, value: any) => {
     setConfig(prev => ({
@@ -66,6 +69,52 @@ export const ConfigurationTab: React.FC = () => {
     }
 
     setIsSending(false);
+  };
+
+  const handleStart = async () => {
+    setIsStarting(true);
+
+    try {
+      const response = await fetch('http://localhost:8082/device/start', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+
+      if (response.ok) {
+        setDeviceStatus('running');
+      } else {
+        throw new Error('Failed to start device');
+      }
+    } catch (error) {
+      console.error('Error starting device:', error);
+    }
+
+    setIsStarting(false);
+  };
+
+  const handleStop = async () => {
+    setIsStopping(true);
+
+    try {
+      const response = await fetch('http://localhost:8082/device/stop', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+
+      if (response.ok) {
+        setDeviceStatus('stopped');
+      } else {
+        throw new Error('Failed to stop device');
+      }
+    } catch (error) {
+      console.error('Error stopping device:', error);
+    }
+
+    setIsStopping(false);
   };
 
   const handleReset = () => {
@@ -254,23 +303,61 @@ export const ConfigurationTab: React.FC = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="mt-6 flex justify-end space-x-3">
-          <button
-            onClick={handleReset}
-            className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>Reset</span>
-          </button>
+        <div className="mt-6 flex justify-between items-center">
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={handleStart}
+              disabled={isStarting || deviceStatus === 'running'}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                deviceStatus === 'running'
+                  ? 'bg-green-100 text-green-800 border border-green-200 cursor-not-allowed'
+                  : 'bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed'
+              }`}
+            >
+              <span>{isStarting ? 'Starting...' : 'Start Device'}</span>
+            </button>
 
-          <button
-            onClick={handleSendConfig}
-            disabled={isSending}
-            className="flex items-center space-x-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <Send className="w-4 h-4" />
-            <span>{isSending ? 'Sending...' : 'Send Configuration'}</span>
-          </button>
+            <button
+              onClick={handleStop}
+              disabled={isStopping || deviceStatus === 'stopped'}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                deviceStatus === 'stopped'
+                  ? 'bg-gray-100 text-gray-800 border border-gray-200 cursor-not-allowed'
+                  : 'bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed'
+              }`}
+            >
+              <span>{isStopping ? 'Stopping...' : 'Stop Device'}</span>
+            </button>
+
+            {deviceStatus && (
+              <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+                deviceStatus === 'running'
+                  ? 'bg-green-100 text-green-800'
+                  : 'bg-gray-100 text-gray-800'
+              }`}>
+                Device {deviceStatus}
+              </div>
+            )}
+          </div>
+
+          <div className="flex space-x-3">
+            <button
+              onClick={handleReset}
+              className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Reset</span>
+            </button>
+
+            <button
+              onClick={handleSendConfig}
+              disabled={isSending}
+              className="flex items-center space-x-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              <span>{isSending ? 'Sending...' : 'Send Configuration'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
