@@ -12,8 +12,10 @@ fm_model = joblib.load("src/enacom/api/if_model.pkl")
 sma_model = joblib.load("src/enacom/api/isolation_forest_SMA.pkl")
 plotter = Plot()
 
+client = None
 
 def start_mqtt(loop):
+    global client
     client = mqtt.Client()
     client.on_connect = on_connect
     client.on_message = lambda c, u, m: on_message(c, u, m, loop)
@@ -41,7 +43,7 @@ def on_message(client, userdata, msg, loop):
     print(f"Predicción: {pred}")
     # predecir...
     sweep =get_sweep_from_json(data)
-    png = plotter.generate_with_matplotlib(sweep, output_dir="src/enacom/api/static/live")
+    png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="src/enacom/api/static/live")
 
     # enviar al broadcast usando el loop principal
     asyncio.run_coroutine_threadsafe(main.broadcast(main.clients, data, png), loop)
