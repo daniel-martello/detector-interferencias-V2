@@ -8,12 +8,10 @@ import os
 from pathlib import Path
 from starlette.middleware.cors import CORSMiddleware
 import json
-from src.enacom.api import server_mqtt
+
+from back.src.enacom.api import server_mqtt
 
 # cargar modelo entrenado al inicio
-#model = joblib.load("if_model.pkl")
-#sma_model = joblib.load("isolation_forest_SMA.pkl")
-
 
 
 loop = None
@@ -34,9 +32,15 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-app.mount("/static/anomalies", StaticFiles(directory="src/enacom/api/static/anomalies"), name="anomalies")
-app.mount("/static/plots", StaticFiles(directory="src/enacom/api/static/plots"), name="plots")
-app.mount("/static/live", StaticFiles(directory="src/enacom/api/static/live"), name="live")
+API_DIR = Path(__file__).resolve().parent                # .../back/src/enacom/api
+STATIC_DIR = API_DIR / "static"
+ANOMALIES_DIR = STATIC_DIR / "anomalies"
+PLOTS_DIR = STATIC_DIR / "plots"
+LIVE_DIR = STATIC_DIR / "live"
+
+app.mount("/static/anomalies", StaticFiles(directory=str(ANOMALIES_DIR)), name="anomalies")
+app.mount("/static/plots",     StaticFiles(directory=str(PLOTS_DIR)),     name="plots")
+app.mount("/static/live",      StaticFiles(directory=str(LIVE_DIR)),      name="live")
 
 
 origins = [
@@ -106,7 +110,7 @@ async def broadcast(clients,data: dict,png):
 
 @app.get("/history/anomalies")
 def list_anomaly_plots():
-    directory = Path("src/enacom/api/static/anomalies")
+    directory = ANOMALIES_DIR
     if not directory.exists():
         return []
 
@@ -135,7 +139,7 @@ def list_anomaly_plots():
 
 @app.get("/history/plots")
 def list_all_plots():
-    directory = Path("src/enacom/api/static/plots")
+    directory = PLOTS_DIR
     print(directory)
     if not directory.exists():
         return []

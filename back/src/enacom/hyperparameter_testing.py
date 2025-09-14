@@ -4,11 +4,11 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from src.enacom.ai_models.elliptic_envelope import predict_elliptic_envelope, train_elliptic_envelope
-from src.enacom.ai_models.isolation_forest import train_isolation_forest
-from src.enacom.ai_models.local_outlier_factor import predict_lof, train_lof
-from src.enacom.ai_models.one_class_svm import train_svm
-from src.enacom.ai_models.pca import predict_pca_iforest, train_pca_iforest
+from back.src.enacom.ai_models.elliptic_envelope import predict_elliptic_envelope, train_elliptic_envelope
+from back.src.enacom.ai_models.isolation_forest import train_isolation_forest
+from back.src.enacom.ai_models.local_outlier_factor import predict_lof, train_lof
+from back.src.enacom.ai_models.one_class_svm import train_svm
+from back.src.enacom.ai_models.pca import predict_pca_iforest, train_pca_iforest
 
 # Parámetros
 contaminations = [0.001, 0.01, 0.05]
@@ -105,8 +105,8 @@ def generate_noisy_data(X_clean, noise_type='ruido', **kwargs):
 # --------------------------------------------------
 
 # Rutas
-path_sma = '../../data/frecs/SMA/SMA'
-path_fm  = '../../data/frecs/FM/FM/500 KHz'
+path_sma = '../../../data/frecs/SMA/SMA'
+path_fm  = '../../../data/frecs/FM/FM/500 KHz'
 
 # Preparar y dividir
 X_sma, X_fm = prepare_data(path_sma, path_fm)
