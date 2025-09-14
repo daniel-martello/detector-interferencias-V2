@@ -1,0 +1,87 @@
+import React, { useState, useEffect } from 'react';
+import { Wifi, WifiOff } from 'lucide-react';
+import { DataItem } from '../types';
+import { DataRow } from './DataRow';
+
+export const WebSocketTab: React.FC = () => {
+  const [data, setData] = useState<DataItem[]>([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const [newItemId, setNewItemId] = useState<string | null>(null);
+
+  useEffect(() => {
+  const ws = new WebSocket("ws://localhost:8082/ws");
+
+  ws.onopen = () => setIsConnected(true);
+  ws.onclose = () => setIsConnected(false);
+  ws.onerror = () => setIsConnected(false);
+
+  ws.onmessage = (event) => {
+  const msg = JSON.parse(event.data);
+
+  const newItem: DataItem = {
+    id: Math.random().toString(36).substr(2, 9),
+    timestamp: new Date(msg.timestamp),
+    type: msg.mode === "SMA" ? "anomaly" : "normal",
+    metadata: {
+      sensor: msg.mode,
+      center: msg.center,
+      pressure: 0,
+      location: "Unknown",
+      confidence: 0.5,
+    },
+    imageUrl: `http://localhost:8082/static/live/${msg.png.split('/').pop()}`,
+    description: "Live sensor data_classes",
+  };
+
+  setData(prev => [newItem, ...prev.slice(0, 19)]);
+  setNewItemId(newItem.id);
+  setTimeout(() => setNewItemId(null), 3000);
+};
+
+  return () => ws.close();
+}, []);
+
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Live WebSocket Feed</h2>
+          <p className="text-gray-600">Real-time sensor data and analysis</p>
+        </div>
+        
+        <div className={`flex items-center space-x-2 px-4 py-2 rounded-full ${
+          isConnected 
+            ? 'bg-green-100 text-green-800 border border-green-200' 
+            : 'bg-red-100 text-red-800 border border-red-200'
+        }`}>
+          {isConnected ? (
+            <Wifi className="w-4 h-4" />
+          ) : (
+            <WifiOff className="w-4 h-4" />
+          )}
+          <span className="text-sm font-medium">
+            {isConnected ? 'Connected' : 'Disconnected'}
+          </span>
+        </div>
+      </div>
+
+      {data.length === 0 ? (
+        <div className="text-center py-12">
+          <div className="animate-spin w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-gray-500">Waiting for data...</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {data.map((item) => (
+            <DataRow 
+              key={item.id} 
+              item={item} 
+              isNew={newItemId === item.id}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
