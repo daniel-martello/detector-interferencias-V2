@@ -9,7 +9,7 @@ export const WebSocketTab: React.FC = () => {
   const [newItemId, setNewItemId] = useState<string | null>(null);
 
   useEffect(() => {
-  const ws = new WebSocket("ws://tesis-enacom.onrender.com/ws");
+  const ws = new WebSocket("wss://tesis-enacom.onrender.com/ws");
 
   ws.onopen = () => setIsConnected(true);
   ws.onclose = () => setIsConnected(false);
