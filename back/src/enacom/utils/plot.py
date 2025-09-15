@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import plotly.graph_objects as go
 import plotly.offline as pyo
-from src.enacom.data_classes.sweep import Sweep
+from back.src.enacom.data_classes.sweep import Sweep
 class Plot:
 
     def generate_frequency_plot(self,sweep: Sweep, output_dir: str = "plots") -> str:

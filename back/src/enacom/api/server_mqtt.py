@@ -1,15 +1,26 @@
 import asyncio
 import json
+from pathlib import Path
+
 import paho.mqtt.client as mqtt
-import src.enacom.api.main as main
+import back.src.enacom.api.main as main
 import joblib
 import numpy as np
-from src.enacom.utils.plot import Plot
-from src.enacom.data_classes.sweep import get_sweep_from_json
+from back.src.enacom.utils.plot import Plot
+from back.src.enacom.data_classes.sweep import get_sweep_from_json
 
 
-fm_model = joblib.load("src/enacom/api/if_model.pkl")
-sma_model = joblib.load("src/enacom/api/isolation_forest_SMA.pkl")
+API_DIR = Path(__file__).resolve().parent                          # .../back/src/enacom/api
+STATIC_LIVE_DIR = API_DIR / "static" / "live"
+STATIC_LIVE_DIR.mkdir(parents=True, exist_ok=True)
+
+IF_MODEL_PATH = API_DIR / "if_model.pkl"
+SMA_MODEL_PATH = API_DIR / "isolation_forest_SMA.pkl"
+
+# Cargar modelos (errores claros si faltan)
+fm_model = joblib.load(IF_MODEL_PATH)
+sma_model = joblib.load(SMA_MODEL_PATH)
+
 plotter = Plot()
 
 client = None
