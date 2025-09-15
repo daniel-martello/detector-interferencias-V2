@@ -1,3 +1,4 @@
+import os
 import asyncio
 import json
 from pathlib import Path
@@ -28,9 +29,15 @@ client = None
 def start_mqtt(loop):
     global client
     client = mqtt.Client()
+    MQTT_USER = os.getenv("MQTT_USER")
+    MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
+    MQTT_HOST = os.getenv("MQTT_HOST")
+    MQTT_PORT = int(os.getenv("MQTT_PORT", 8883))
+    client.username_pw_set(MQTT_USER, MQTT_PASSWORD)
+    client.tls_set()
     client.on_connect = on_connect
     client.on_message = lambda c, u, m: on_message(c, u, m, loop)
-    client.connect("localhost", 1883)
+    client.connect(MQTT_HOST, MQTT_PORT)
     client.loop_start()
 
 
