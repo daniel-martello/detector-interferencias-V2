@@ -9,7 +9,7 @@ export const WebSocketTab: React.FC = () => {
   const [newItemId, setNewItemId] = useState<string | null>(null);
 
   useEffect(() => {
-  const ws = new WebSocket("ws://localhost:8082/ws");
+  const ws = new WebSocket("ws://tesis-enacom.onrender.com/ws");
 
   ws.onopen = () => setIsConnected(true);
   ws.onclose = () => setIsConnected(false);
@@ -29,7 +29,7 @@ export const WebSocketTab: React.FC = () => {
       location: "Unknown",
       confidence: 0.5,
     },
-    imageUrl: `http://localhost:8082/static/live/${msg.png.split('/').pop()}`,
+    imageUrl: `https://tesis-enacom.onrender.com/static/live/${msg.png.split('/').pop()}`,
     description: "Live sensor data_classes",
   };
 

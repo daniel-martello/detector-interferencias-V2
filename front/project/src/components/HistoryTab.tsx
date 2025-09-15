@@ -21,8 +21,8 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
 
       try {
         const endpoint = type === 'normal'
-          ? 'http://localhost:8082/history/plots'
-          : 'http://localhost:8082/history/anomalies';
+          ? 'https://tesis-enacom.onrender.com/history/plots'
+          : 'https://tesis-enacom.onrender.com/history/anomalies';
 
         const response = await fetch(endpoint);
 
@@ -44,7 +44,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
             location: "Unknown Location",
             confidence: 0.5,
           },
-          imageUrl: `http://localhost:8082/${item.file.replaceAll("\\", "/")}`,
+          imageUrl: `https://tesis-enacom.onrender.com/${item.file.replaceAll("\\", "/")}`,
           description: item.mode === "anomaly"
             ? "Historical anomaly detected and archived"
             : "Normal operation data_classes archived for reference",

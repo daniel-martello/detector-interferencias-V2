@@ -49,7 +49,7 @@ export const ConfigurationTab: React.FC = () => {
 
     try {
       // Simulate API call to send configuration
-      const response = await fetch('http://localhost:8082/device/config', {
+      const response = await fetch('https://tesis-enacom.onrender.com/device/config', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -75,7 +75,7 @@ export const ConfigurationTab: React.FC = () => {
     setIsStarting(true);
 
     try {
-      const response = await fetch('http://localhost:8082/device/start', {
+      const response = await fetch('https://tesis-enacom.onrender.com/device/start', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -98,7 +98,7 @@ export const ConfigurationTab: React.FC = () => {
     setIsStopping(true);
 
     try {
-      const response = await fetch('http://localhost:8082/device/stop', {
+      const response = await fetch('https://tesis-enacom.onrender.com/device/stop', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
