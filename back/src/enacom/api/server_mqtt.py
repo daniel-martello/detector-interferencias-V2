@@ -37,7 +37,7 @@ def start_mqtt(loop):
     client.username_pw_set(MQTT_USER, MQTT_PASSWORD)
     client.tls_set()
     client.on_connect = on_connect
-    client.on_message = lambda c, u, m: on_message(c, u, m, )
+    client.on_message = lambda c, u, m: on_message(c, u, m, loop)
     client.connect(MQTT_HOST, MQTT_PORT)
     client.loop_start()
 
