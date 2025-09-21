@@ -103,6 +103,7 @@ async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     print("se acepto")
     clients.append(websocket)
+    print("clients:", clients)
     try:
         while True:
             await asyncio.sleep(1)
@@ -111,6 +112,7 @@ async def websocket_endpoint(websocket: WebSocket):
 
 # Función para enviar datos a todos los clientes conectados
 async def broadcast(clients,data: dict,png):
+    print("Entrando a broadcast, clients:", clients)
     living_clients = []
     for ws in clients:
         try:
