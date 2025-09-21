@@ -106,7 +106,7 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         while True:
             # No esperamos mensajes, solo mantenemos viva la conexión
-            await asyncio.sleep(1)
+            await websocket.receive_text()  # bloquea esperando mensajes
     except WebSocketDisconnect:
         clients.remove(websocket)
 
