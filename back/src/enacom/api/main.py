@@ -124,8 +124,9 @@ async def broadcast(clients,data: dict,png):
             print("enviado a cliente:", ws)
             await ws.send_json(json)
             living_clients.append(ws)
-        except:
-            pass  # si falla un cliente, lo descartamos
+        except Exception as e:
+            print(f"Error enviando a cliente {ws}: {e}")
+
     clients[:] = living_clients
 
 @app.get("/history/anomalies")
