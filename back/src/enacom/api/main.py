@@ -111,7 +111,8 @@ async def websocket_endpoint(websocket: WebSocket):
         clients.remove(websocket)
 
 # Función para enviar datos a todos los clientes conectados
-async def broadcast(clients,data: dict,png):
+async def broadcast(data: dict,png):
+    global clients
     print("Entrando a broadcast, clients:", clients)
     living_clients = []
     for ws in clients:

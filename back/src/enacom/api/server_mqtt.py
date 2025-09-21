@@ -68,4 +68,4 @@ def on_message(client, userdata, msg, loop):
     png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="src/enacom/api/static/live")
 
     # enviar al broadcast usando el loop principal
-    asyncio.run_coroutine_threadsafe(main.broadcast(main.clients, data, png), loop)
+    asyncio.run_coroutine_threadsafe(main.broadcast( data, png), loop)
