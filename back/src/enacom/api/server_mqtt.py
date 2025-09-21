@@ -2,7 +2,6 @@ import os
 import asyncio
 import json
 from pathlib import Path
-import main
 import paho.mqtt.client as mqtt
 import back.src.enacom.api.main as main
 import joblib
