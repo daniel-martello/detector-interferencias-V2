@@ -5,6 +5,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 import asyncio
 import os
+import back.src.enacom.api.state as state
 from pathlib import Path
 from starlette.middleware.cors import CORSMiddleware
 import json
@@ -14,16 +15,16 @@ from back.src.enacom.api import server_mqtt
 # cargar modelo entrenado al inicio
 
 
-loop = None
+#loop = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global loop
-    loop = asyncio.get_running_loop()
+    state.loop = asyncio.get_running_loop()
     print("Lifespan iniciado, loop capturado:", loop)
 
     # levantar MQTT en thread aparte
-    t = threading.Thread(target=server_mqtt.start_mqtt,args=(loop,), daemon=True)
+    t = threading.Thread(target=server_mqtt.start_mqtt, daemon=True)
     t.start()
 
     yield
@@ -102,8 +103,8 @@ async def websocket_endpoint(websocket: WebSocket):
     print("llego")
     await websocket.accept()
     print("se acepto")
-    clients.append(websocket)
-    print("clients:", clients)
+    state.clients.append(websocket)
+    print("clients:", state.clients)
     try:
         while True:
             await asyncio.sleep(1)
@@ -115,7 +116,7 @@ async def broadcast(data: dict,png):
     global clients
     print("Entrando a broadcast, clients:", clients)
     living_clients = []
-    for ws in clients:
+    for ws in state.clients:
         try:
             json = {
                 "mode": data["mode"],
@@ -129,7 +130,7 @@ async def broadcast(data: dict,png):
         except Exception as e:
             print(f"Error enviando a cliente {ws}: {e}")
 
-    clients[:] = living_clients
+    state.clients[:] = living_clients
 
 @app.get("/history/anomalies")
 def list_anomaly_plots():
