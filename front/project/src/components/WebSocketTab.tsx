@@ -11,6 +11,13 @@ export const WebSocketTab: React.FC = () => {
   useEffect(() => {
   const ws = new WebSocket("wss://tesis-enacom.onrender.com/ws");
 
+   const interval = setInterval(() => {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "ping" }));
+    }
+  }, 20000);
+
+
   ws.onopen = () => setIsConnected(true);
   ws.onclose = () => setIsConnected(false);
   ws.onerror = () => setIsConnected(false);
@@ -38,7 +45,10 @@ export const WebSocketTab: React.FC = () => {
   setTimeout(() => setNewItemId(null), 3000);
 };
 
-  return () => ws.close();
+   return () => {
+    clearInterval(interval);
+    ws.close();
+  };
 }, []);
 
 
