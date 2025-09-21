@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     print("Lifespan iniciado, loop capturado:", loop)
 
     # levantar MQTT en thread aparte
-    t = threading.Thread(target=server_mqtt.start_mqtt, daemon=True)
+    t = threading.Thread(target=server_mqtt.start_mqtt,args=(loop,), daemon=True)
     t.start()
 
     yield

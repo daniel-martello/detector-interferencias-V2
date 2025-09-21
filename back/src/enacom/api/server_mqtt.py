@@ -26,11 +26,8 @@ plotter = Plot()
 
 client = None
 
-def start_mqtt():
+def start_mqtt(loop):
     global client
-    while main.loop is None:
-        print("Esperando loop...")
-        time.sleep(0.1)
     print("Loop disponible en start_mqtt:", loop)
     client = mqtt.Client()
     MQTT_USER = os.getenv("MQTT_USER")
@@ -49,8 +46,8 @@ def on_connect(client, userdata, flags, rc, properties=None):
     print("Conectado al broker", rc)
     client.subscribe("enacom/+/spectrum")
 
-def on_message(client, userdata, msg, *_):
-    if main.loop is None:
+def on_message(client, userdata, msg, loop):
+    if loop is None:
         print("Loop todavía no inicializado!")
         return
     data = json.loads(msg.payload.decode())
@@ -71,4 +68,4 @@ def on_message(client, userdata, msg, *_):
     png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="src/enacom/api/static/live")
 
     # enviar al broadcast usando el loop principal
-    asyncio.run_coroutine_threadsafe(main.broadcast(main.clients, data, png), main.loop)
+    asyncio.run_coroutine_threadsafe(main.broadcast(main.clients, data, png), loop)
