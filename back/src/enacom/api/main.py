@@ -19,9 +19,8 @@ from back.src.enacom.api import server_mqtt
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global loop
     state.loop = asyncio.get_running_loop()
-    print("Lifespan iniciado, loop capturado:", loop)
+    print("Lifespan iniciado, loop capturado:", state.loop)
 
     # levantar MQTT en thread aparte
     t = threading.Thread(target=server_mqtt.start_mqtt, daemon=True)
@@ -58,7 +57,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-clients = []
+#clients = []
 
 @app.post("/device/config")
 async def update_config(config: dict):
@@ -109,12 +108,12 @@ async def websocket_endpoint(websocket: WebSocket):
         while True:
             await asyncio.sleep(1)
     except WebSocketDisconnect:
-        clients.remove(websocket)
+        state.clients.remove(websocket)
 
 # Función para enviar datos a todos los clientes conectados
 async def broadcast(data: dict,png):
-    global clients
-    print("Entrando a broadcast, clients:", clients)
+    #global clients
+    print("Entrando a broadcast, clients:", state.clients)
     living_clients = []
     for ws in state.clients:
         try:
