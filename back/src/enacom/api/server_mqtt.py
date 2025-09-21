@@ -1,6 +1,7 @@
 import os
 import asyncio
 import json
+import time
 from pathlib import Path
 import paho.mqtt.client as mqtt
 import back.src.enacom.api.main as main
@@ -25,8 +26,12 @@ plotter = Plot()
 
 client = None
 
-def start_mqtt(loop):
+def start_mqtt():
     global client
+    while main.loop is None:
+        print("Esperando loop...")
+        time.sleep(0.1)
+    print("Loop disponible en start_mqtt:", loop)
     client = mqtt.Client()
     MQTT_USER = os.getenv("MQTT_USER")
     MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
@@ -35,7 +40,7 @@ def start_mqtt(loop):
     client.username_pw_set(MQTT_USER, MQTT_PASSWORD)
     client.tls_set()
     client.on_connect = on_connect
-    client.on_message = lambda c, u, m: on_message(c, u, m, loop)
+    client.on_message = lambda c, u, m: on_message(c, u, m, )
     client.connect(MQTT_HOST, MQTT_PORT)
     client.loop_start()
 

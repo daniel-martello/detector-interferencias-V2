@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     print("Lifespan iniciado, loop capturado:", loop)
 
     # levantar MQTT en thread aparte
-    t = threading.Thread(target=server_mqtt.start_mqtt, args=(loop,), daemon=True)
+    t = threading.Thread(target=server_mqtt.start_mqtt, daemon=True)
     t.start()
 
     yield
@@ -105,8 +105,7 @@ async def websocket_endpoint(websocket: WebSocket):
     clients.append(websocket)
     try:
         while True:
-            # No esperamos mensajes, solo mantenemos viva la conexión
-            await websocket.receive_text()  # bloquea esperando mensajes
+            await asyncio.sleep(1)
     except WebSocketDisconnect:
         clients.remove(websocket)
 
