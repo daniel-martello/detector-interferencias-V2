@@ -2,7 +2,7 @@ import os
 import asyncio
 import json
 from pathlib import Path
-
+import main
 import paho.mqtt.client as mqtt
 import back.src.enacom.api.main as main
 import joblib
@@ -11,7 +11,7 @@ from back.src.enacom.utils.plot import Plot
 from back.src.enacom.data_classes.sweep import get_sweep_from_json
 
 
-API_DIR = Path(__file__).resolve().parent                          # .../back/src/enacom/api
+API_DIR = Path(__file__).resolve().parent
 STATIC_LIVE_DIR = API_DIR / "static" / "live"
 STATIC_LIVE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -45,7 +45,10 @@ def on_connect(client, userdata, flags, rc, properties=None):
     print("Conectado al broker", rc)
     client.subscribe("enacom/+/spectrum")
 
-def on_message(client, userdata, msg, loop):
+def on_message(client, userdata, msg, *_):
+    if main.loop is None:
+        print("Loop todavía no inicializado!")
+        return
     data = json.loads(msg.payload.decode())
     print("Mensaje MQTT:", data["mode"], len(data["freqs"]), "puntos", data["freqs"][:3], "...", data["powers"][:3], "...")
 
@@ -64,4 +67,4 @@ def on_message(client, userdata, msg, loop):
     png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="src/enacom/api/static/live")
 
     # enviar al broadcast usando el loop principal
-    asyncio.run_coroutine_threadsafe(main.broadcast(main.clients, data, png), loop)
+    asyncio.run_coroutine_threadsafe(main.broadcast(main.clients, data, png), main.loop)
