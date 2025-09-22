@@ -65,7 +65,7 @@ def on_message(client, userdata, msg, loop):
     print(f"Predicción: {pred}")
     # predecir...
     sweep =get_sweep_from_json(data)
-    png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="src/enacom/api/static/live")
+    png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="back/src/enacom/api/static/live")
 
     # enviar al broadcast usando el loop principal
     asyncio.run_coroutine_threadsafe(main.broadcast( data, png), state.loop)
