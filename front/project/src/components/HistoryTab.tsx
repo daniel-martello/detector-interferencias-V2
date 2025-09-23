@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Filter, Calendar, AlertCircle } from 'lucide-react';
-import { DataItem } from '../types';
-import { DataRow } from './DataRow';
+import React, { useState, useEffect } from "react";
+import { Search, Filter, Calendar, AlertCircle } from "lucide-react";
+import { DataItem } from "../types";
+import { DataRow } from "./DataRow";
 
 interface HistoryTabProps {
-  type: 'normal' | 'anomaly';
+  type: "normal" | "anomaly";
 }
 
 export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
   const [data, setData] = useState<DataItem[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,9 +20,10 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
       setError(null);
 
       try {
-        const endpoint = type === 'normal'
-          ? 'https://tesis-enacom.onrender.com/history/plots'
-          : 'https://tesis-enacom.onrender.com/history/anomalies';
+        const endpoint =
+          type === "normal"
+            ? `${import.meta.env.VITE_API_URL}/history/plots`
+            : `${import.meta.env.VITE_API_URL}/history/anomalies`;
 
         const response = await fetch(endpoint);
 
@@ -44,19 +45,25 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
             location: "Unknown Location",
             confidence: 0.5,
           },
-          imageUrl: `https://tesis-enacom.onrender.com/${item.file.replaceAll("\\", "/")}`,
-          description: item.mode === "anomaly"
-            ? "Historical anomaly detected and archived"
-            : "Normal operation data_classes archived for reference",
-      }));
+          imageUrl: `${import.meta.env.VITE_API_URL}/${item.file.replaceAll(
+            "\\",
+            "/"
+          )}`,
+          description:
+            item.mode === "anomaly"
+              ? "Historical anomaly detected and archived"
+              : "Normal operation data_classes archived for reference",
+        }));
 
         // Sort by timestamp (newest first)
-        transformedData.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+        transformedData.sort(
+          (a, b) => b.timestamp.getTime() - a.timestamp.getTime()
+        );
 
         setData(transformedData);
       } catch (err) {
-        console.error('Error fetching data_classes:', err);
-        setError(err instanceof Error ? err.message : 'Failed to fetch data_classes');
+        console.error("Error fetching data_classes:", err);
+        setError(err instanceof Error ? err.message : "Error al obtener datos");
       }
 
       setLoading(false);
@@ -65,16 +72,19 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
     fetchData();
   }, [type]);
 
-  const filteredData = data.filter(item =>
-    item.metadata.sensor.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.metadata.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.id.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredData = data.filter(
+    (item) =>
+      item.metadata.sensor.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.metadata.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.id.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const title = type === 'normal' ? 'Normal History' : 'Anomaly History';
-  const subtitle = type === 'normal'
-    ? 'Historical records of normal sensor operations'
-    : 'Historical records of detected anomalies';
+  const title =
+    type === "normal" ? "Historial normal" : "Historial de anomalías";
+  const subtitle =
+    type === "normal"
+      ? "Registros históricos de operaciones normales del sensor"
+      : "Registros históricos de anomalías detectadas";
 
   return (
     <div className="space-y-6">
@@ -88,7 +98,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
           <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by sensor, location, or ID..."
+            placeholder="Buscar por sensor, ubicación o ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -98,26 +108,28 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
         <div className="flex gap-2">
           <button className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
             <Filter className="w-4 h-4" />
-            <span>Filter</span>
+            <span>Filtrar</span>
           </button>
 
           <button className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
             <Calendar className="w-4 h-4" />
-            <span>Date Range</span>
+            <span>Rango de fechas</span>
           </button>
         </div>
       </div>
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-600">
-          Showing {filteredData.length} of {data.length} records
+          Mostrando {filteredData.length} de {data.length} registros
         </p>
 
-        <div className={`px-3 py-1 rounded-full text-xs font-medium ${
-          type === 'anomaly' 
-            ? 'bg-red-100 text-red-800' 
-            : 'bg-green-100 text-green-800'
-        }`}>
+        <div
+          className={`px-3 py-1 rounded-full text-xs font-medium ${
+            type === "anomaly"
+              ? "bg-red-100 text-red-800"
+              : "bg-green-100 text-green-800"
+          }`}
+        >
           {type.toUpperCase()} DATA
         </div>
       </div>
@@ -125,24 +137,28 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
       {loading ? (
         <div className="text-center py-12">
           <div className="animate-spin w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-gray-500">Loading historical data...</p>
+          <p className="text-gray-500">Cargando datos históricos...</p>
         </div>
       ) : error ? (
         <div className="text-center py-12">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to load data</h3>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            Error al cargar los datos
+          </h3>
           <p className="text-gray-500 mb-4">{error}</p>
           <button
             onClick={() => window.location.reload()}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
-            Retry
+            Reintentar
           </button>
         </div>
       ) : filteredData.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-gray-500">
-            {searchTerm ? 'No records found matching your search.' : 'No data_classes available.'}
+            {searchTerm
+              ? "No se encontraron registros que coincidan con tu búsqueda."
+              : "No hay datos disponibles."}
           </p>
         </div>
       ) : (

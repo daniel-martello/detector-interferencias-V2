@@ -1,7 +1,7 @@
-import React from 'react';
-import { Activity, History, AlertTriangle, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
+import React from "react";
+import { Activity, Settings, ChevronLeft, ChevronRight } from "lucide-react";
 
-export type SidebarSection = 'monitoring' | 'configuration';
+export type SidebarSection = "monitoring" | "configuration";
 
 interface SidebarProps {
   activeSection: SidebarSection;
@@ -14,25 +14,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeSection,
   isCollapsed,
   onSectionChange,
-  onToggleCollapse
+  onToggleCollapse,
 }) => {
   const sections = [
     {
-      id: 'monitoring' as SidebarSection,
-      label: 'Data Monitoring',
-      icon: Activity
+      id: "monitoring" as SidebarSection,
+      label: "Monitoreo de datos",
+      icon: Activity,
     },
     {
-      id: 'configuration' as SidebarSection,
-      label: 'Device Config',
-      icon: Settings
-    }
+      id: "configuration" as SidebarSection,
+      label: "Configuración Dispositivo",
+      icon: Settings,
+    },
   ];
 
   return (
-    <div className={`bg-white border-r border-gray-200 transition-all duration-300 ${
-      isCollapsed ? 'w-16' : 'w-64'
-    }`}>
+    <div
+      className={`bg-white border-r border-gray-200 transition-all duration-300 ${
+        isCollapsed ? "w-16" : "w-64"
+      }`}
+    >
       <div className="flex flex-col h-full">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
@@ -42,8 +44,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Activity className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">Sensor Monitor</h1>
-                <p className="text-xs text-gray-500">Device Management</p>
+                <h1 className="text-lg font-bold text-gray-900">
+                  Monitor de sensores
+                </h1>
+                <p className="text-xs text-gray-500">Gestión de dispositivos</p>
               </div>
             </div>
           )}
@@ -61,7 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Navigation */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1">
           <nav className="p-2 space-y-1">
             {sections.map((section) => {
               const SectionIcon = section.icon;
@@ -73,8 +77,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => onSectionChange(section.id)}
                     className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
                       isActiveSection
-                        ? 'bg-blue-50 text-blue-700'
-                        : 'text-gray-700 hover:bg-gray-50'
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-700 hover:bg-gray-50"
                     }`}
                     title={isCollapsed ? section.label : undefined}
                   >
@@ -93,8 +97,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {!isCollapsed && (
           <div className="p-4 border-t border-gray-200">
             <div className="text-xs text-gray-500">
-              <p>Device Status: Connected</p>
-              <p>Last Update: {new Date().toLocaleTimeString()}</p>
+              <p>Estado del dispositivo: Conectado</p>
+              <p>Última actualización: {new Date().toLocaleTimeString()}</p>
             </div>
           </div>
         )}
