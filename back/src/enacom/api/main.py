@@ -108,7 +108,7 @@ async def websocket_endpoint(websocket: WebSocket):
     print("Archivos actuales en LIVE_DIR:", files)
     try:
         while True:
-            await asyncio.sleep(1)
+            await websocket.receive_text()  #asyncio.sleep(1)
     except WebSocketDisconnect:
         state.clients.remove(websocket)
         for file in LIVE_DIR.glob("*.png"):
