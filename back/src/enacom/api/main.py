@@ -104,11 +104,18 @@ async def websocket_endpoint(websocket: WebSocket):
     print("se acepto")
     state.clients.append(websocket)
     print("clients:", state.clients)
+    files = [f.name for f in LIVE_DIR.glob("*.png")]
+    print("Archivos actuales en LIVE_DIR:", files)
     try:
         while True:
             await asyncio.sleep(1)
     except WebSocketDisconnect:
         state.clients.remove(websocket)
+        for file in LIVE_DIR.glob("*.png"):
+            try:
+                file.unlink()
+            except Exception as e:
+                print(f"Error borrando {file}: {e}")
 
 # Función para enviar datos a todos los clientes conectados
 async def broadcast(data: dict,png):
