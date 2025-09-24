@@ -1,13 +1,27 @@
-import React, { useState } from "react";
-import { Send, RotateCcw, CheckCircle, AlertCircle, Wifi } from "lucide-react";
+import React, { useState, useRef, useEffect } from "react";
+import {
+  Send,
+  RotateCcw,
+  CheckCircle,
+  AlertCircle,
+  Wifi,
+  ChevronDown,
+  X,
+} from "lucide-react";
 
 interface DeviceConfig {
   sensorId: string;
   interval: number;
   referenceLevel: number;
   location: string;
-  mode: "sma" | "fm";
+  mode: "SMA" | "FM";
+  selectedCenters: string[];
 }
+
+const FREQUENCY_OPTIONS = {
+  FM: ["88 MHz", "92 MHz", "96 MHz", "100 MHz", "104 MHz", "108 MHz"],
+  SMA: ["118 MHz", "125 MHz", "132 MHz", "137 MHz"],
+};
 
 export const ConfigurationTab: React.FC = () => {
   const [config, setConfig] = useState<DeviceConfig>({
@@ -15,7 +29,8 @@ export const ConfigurationTab: React.FC = () => {
     interval: 30,
     referenceLevel: -30,
     location: "Building A - Floor 1",
-    mode: "sma",
+    mode: "SMA",
+    selectedCenters: [],
   });
 
   const [isSending, setIsSending] = useState(false);
@@ -28,11 +43,57 @@ export const ConfigurationTab: React.FC = () => {
   const [deviceStatus, setDeviceStatus] = useState<
     "running" | "stopped" | null
   >(null);
+  const [startStatus, setStartStatus] = useState<
+    "configuring" | "starting" | "success" | "error" | null
+  >(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const handleConfigChange = (key: keyof DeviceConfig, value: any) => {
     setConfig((prev) => ({
       ...prev,
       [key]: value,
+    }));
+  };
+
+  const handleCenterToggle = (frequency: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      selectedCenters: prev.selectedCenters.includes(frequency)
+        ? prev.selectedCenters.filter((f) => f !== frequency)
+        : [...prev.selectedCenters, frequency],
+    }));
+  };
+
+  const handleRemoveCenter = (frequency: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      selectedCenters: prev.selectedCenters.filter((f) => f !== frequency),
+    }));
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  const handleModeChange = (mode: "SMA" | "FM") => {
+    setConfig((prev) => ({
+      ...prev,
+      mode,
+      selectedCenters: [], // Clear selected centers when mode changes
     }));
   };
 
@@ -77,9 +138,40 @@ export const ConfigurationTab: React.FC = () => {
 
   const handleStart = async () => {
     setIsStarting(true);
+    setStartStatus("configuring");
+    setSendStatus(null);
 
     try {
-      const response = await fetch(
+      // First, send the configuration
+      const payload = {
+        ...config,
+        referenceLevel:
+          config.referenceLevel > 0
+            ? -config.referenceLevel
+            : config.referenceLevel,
+      };
+
+      const configResponse = await fetch(
+        `${import.meta.env.VITE_API_URL}/device/config`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (!configResponse.ok) {
+        throw new Error("Failed to send configuration");
+      }
+
+      setSendStatus("success");
+      setLastSent(new Date());
+      setStartStatus("starting");
+
+      // Then, start the device
+      const startResponse = await fetch(
         `${import.meta.env.VITE_API_URL}/device/start`,
         {
           method: "POST",
@@ -89,13 +181,16 @@ export const ConfigurationTab: React.FC = () => {
         }
       );
 
-      if (response.ok) {
+      if (startResponse.ok) {
         setDeviceStatus("running");
+        setStartStatus("success");
       } else {
         throw new Error("Failed to start device");
       }
     } catch (error) {
-      console.error("Error starting device:", error);
+      console.error("Error in start process:", error);
+      setStartStatus("error");
+      setSendStatus("error");
     }
 
     setIsStarting(false);
@@ -133,9 +228,11 @@ export const ConfigurationTab: React.FC = () => {
       interval: 30,
       referenceLevel: -30,
       location: "Building A - Floor 1",
-      mode: "sma",
+      mode: "SMA",
+      selectedCenters: [],
     });
     setSendStatus(null);
+    setStartStatus(null);
   };
 
   return (
@@ -145,7 +242,9 @@ export const ConfigurationTab: React.FC = () => {
           Configuración del dispositivo
         </h2>
         <p className="text-gray-600">
-          Configurar parámetros del sensor y opciones de recolección de datos
+          Configurar parámetros del sensor y opciones de recolección de datos.
+          Al hacer clic en "Empezar" se enviará la configuración y se iniciará
+          el dispositivo automáticamente.
         </p>
       </div>
 
@@ -247,45 +346,150 @@ export const ConfigurationTab: React.FC = () => {
               </label>
               <select
                 value={config.mode}
-                onChange={(e) => handleConfigChange("mode", e.target.value)}
+                onChange={(e) =>
+                  handleModeChange(e.target.value as "SMA" | "FM")
+                }
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="FM">FM</option>
                 <option value="SMA">SMA</option>
               </select>
             </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Centros de frecuencia seleccionados
+              </label>
+              <div className="relative" ref={dropdownRef}>
+                {/* Input field with tags */}
+                <div
+                  className="w-full min-h-[42px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer bg-white"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    {config.selectedCenters.length > 0 ? (
+                      <>
+                        {config.selectedCenters.slice(0, 2).map((frequency) => (
+                          <span
+                            key={frequency}
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-md"
+                          >
+                            {frequency}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveCenter(frequency);
+                              }}
+                              className="hover:bg-blue-200 rounded-full p-0.5"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                        {config.selectedCenters.length > 2 && (
+                          <span className="inline-flex items-center px-2 py-1 bg-gray-100 text-gray-600 text-sm rounded-md">
+                            +{config.selectedCenters.length - 2}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-gray-500 text-sm">
+                        Selecciona centros de frecuencia para {config.mode}...
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Dropdown arrow */}
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                  <ChevronDown
+                    className={`w-4 h-4 text-gray-400 transition-transform ${
+                      isDropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </div>
+
+                {/* Dropdown panel */}
+                {isDropdownOpen && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    <div className="p-2">
+                      <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
+                        Opciones para {config.mode}
+                      </div>
+                      {FREQUENCY_OPTIONS[config.mode].map((frequency) => (
+                        <label
+                          key={frequency}
+                          className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={config.selectedCenters.includes(frequency)}
+                            onChange={() => handleCenterToggle(frequency)}
+                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                          />
+                          <span className="text-sm font-medium text-gray-700">
+                            {frequency}
+                          </span>
+                          {config.selectedCenters.includes(frequency) && (
+                            <CheckCircle className="w-4 h-4 text-blue-600 ml-auto" />
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Status Messages */}
-        {sendStatus && (
+        {(sendStatus || startStatus) && (
           <div
             className={`mt-6 p-4 rounded-lg flex items-center space-x-3 ${
-              sendStatus === "success"
+              sendStatus === "success" || startStatus === "success"
                 ? "bg-green-50 border border-green-200"
-                : "bg-red-50 border border-red-200"
+                : sendStatus === "error" || startStatus === "error"
+                ? "bg-red-50 border border-red-200"
+                : "bg-blue-50 border border-blue-200"
             }`}
           >
-            {sendStatus === "success" ? (
+            {sendStatus === "success" || startStatus === "success" ? (
               <CheckCircle className="w-5 h-5 text-green-600" />
-            ) : (
+            ) : sendStatus === "error" || startStatus === "error" ? (
               <AlertCircle className="w-5 h-5 text-red-600" />
+            ) : (
+              <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
             )}
             <div>
               <p
                 className={`font-medium ${
-                  sendStatus === "success" ? "text-green-900" : "text-red-900"
+                  sendStatus === "success" || startStatus === "success"
+                    ? "text-green-900"
+                    : sendStatus === "error" || startStatus === "error"
+                    ? "text-red-900"
+                    : "text-blue-900"
                 }`}
               >
-                {sendStatus === "success"
+                {startStatus === "configuring"
+                  ? "Enviando configuración..."
+                  : startStatus === "starting"
+                  ? "Iniciando dispositivo..."
+                  : startStatus === "success"
+                  ? "¡Dispositivo iniciado correctamente!"
+                  : startStatus === "error"
+                  ? "Error al iniciar el dispositivo"
+                  : sendStatus === "success"
                   ? "¡Configuración enviada correctamente!"
                   : "Error al enviar la configuración"}
               </p>
-              {lastSent && sendStatus === "success" && (
-                <p className="text-sm text-green-700">
-                  Último envío: {lastSent.toLocaleString()}
-                </p>
-              )}
+              {lastSent &&
+                (sendStatus === "success" || startStatus === "success") && (
+                  <p className="text-sm text-green-700">
+                    Último envío: {lastSent.toLocaleString()}
+                  </p>
+                )}
             </div>
           </div>
         )}
@@ -302,7 +506,15 @@ export const ConfigurationTab: React.FC = () => {
                   : "bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
               }`}
             >
-              <span>{isStarting ? "Empezando..." : "Empezar"}</span>
+              <span>
+                {isStarting
+                  ? startStatus === "configuring"
+                    ? "Configurando..."
+                    : startStatus === "starting"
+                    ? "Iniciando..."
+                    : "Empezando..."
+                  : "Empezar"}
+              </span>
             </button>
 
             <button
@@ -344,10 +556,10 @@ export const ConfigurationTab: React.FC = () => {
             <button
               onClick={handleSendConfig}
               disabled={isSending}
-              className="flex items-center space-x-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               <Send className="w-4 h-4" />
-              <span>{isSending ? "Enviando..." : "Enviar configuración"}</span>
+              <span>{isSending ? "Enviando..." : "Solo enviar config"}</span>
             </button>
           </div>
         </div>
