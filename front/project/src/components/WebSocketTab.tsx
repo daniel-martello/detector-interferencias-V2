@@ -38,7 +38,7 @@ export const WebSocketTab: React.FC = () => {
         imageUrl: `${import.meta.env.VITE_API_URL}/static/live/${msg.png
           .split("/")
           .pop()}`,
-        description: "Datos del sensor en  vivo",
+        description: "Datos del sensor en vivo",
       };
 
       setData((prev) => [newItem, ...prev.slice(0, 19)]);
