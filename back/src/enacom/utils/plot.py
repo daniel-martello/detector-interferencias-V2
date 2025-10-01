@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import plotly.graph_objects as go
 import plotly.offline as pyo
-from back.src.enacom.data_classes.sweep import Sweep
+from enacom.data_classes.sweep import Sweep
 class Plot:
 
     def generate_frequency_plot(self,sweep: Sweep, output_dir: str = "plots") -> str:
@@ -71,7 +71,7 @@ class Plot:
 
         return filepath
 
-    def generate_with_matplotlib(self,sweep: Sweep, center,output_dir: str = "plots") -> str:
+    def generate_with_matplotlib(self, sweep: Sweep, center, output_dir: str = "plots") -> str:
         """
         Genera un gráfico estilo espectro (similar al que te pasaron) usando matplotlib
         """
@@ -87,18 +87,22 @@ class Plot:
             freqs_mhz,
             sweep.powers,
             color="dodgerblue",
-            linewidth=0.8
+            linewidth=1
         )
 
         # Etiquetas y estilo
         plt.xlabel("Frecuencia (MHz)", fontsize=12)
         plt.ylabel("Potencia (dBm)", fontsize=12)
 
-        # Invertir eje Y (como espectro real: 0 arriba, -140 abajo)
-        plt.gca().invert_yaxis()
-
-        # Límites automáticos pero con un poco de margen
-        plt.ylim(max(sweep.powers) + 5, min(sweep.powers) - 5)
+        # Configurar eje Y correctamente: valores altos arriba (-60), bajos abajo (-140)
+        # En potencia: valores menos negativos son más altos
+        # Por ejemplo: -60 dBm > -140 dBm, entonces -60 debe estar arriba
+        max_power = max(sweep.powers)  # Por ejemplo: -60 (más alto, menos negativo)
+        min_power = min(sweep.powers)  # Por ejemplo: -140 (más bajo, más negativo)
+        
+        # Establecer límites: primer valor es la parte superior del gráfico
+        # Queremos max_power (ej: -60) arriba y min_power (ej: -140) abajo
+        plt.ylim(min_power - 5, max_power + 5)  # De abajo (-145) a arriba (-55)
 
         # Ticks similares al de ellos
         plt.xticks(np.linspace(min(freqs_mhz), max(freqs_mhz), 5))
