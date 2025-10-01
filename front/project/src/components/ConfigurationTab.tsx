@@ -287,7 +287,7 @@ export const ConfigurationTab: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Intervalo (Segundos)
+                Intervalo(Segundos)
               </label>
               <input
                 type="number"
@@ -304,7 +304,7 @@ export const ConfigurationTab: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nivel de referencia (dBm)
+                Nivel de referencia(dBm)
               </label>
               <input
                 type="number"
