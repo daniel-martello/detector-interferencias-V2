@@ -1,11 +1,10 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Send,
   RotateCcw,
   CheckCircle,
   AlertCircle,
   Wifi,
-  ChevronDown,
   X,
 } from "lucide-react";
 
@@ -18,10 +17,7 @@ interface DeviceConfig {
   selectedCenters: string[];
 }
 
-const FREQUENCY_OPTIONS = {
-  FM: ["88 MHz", "92 MHz", "96 MHz", "100 MHz", "104 MHz", "108 MHz"],
-  SMA: ["118 MHz", "125 MHz", "132 MHz", "137 MHz"],
-};
+// Removed predefined options; centers are now entered manually
 
 export const ConfigurationTab: React.FC = () => {
   const [config, setConfig] = useState<DeviceConfig>({
@@ -46,22 +42,13 @@ export const ConfigurationTab: React.FC = () => {
   const [startStatus, setStartStatus] = useState<
     "configuring" | "starting" | "success" | "error" | null
   >(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [centerInput, setCenterInput] = useState("");
+  const [centerError, setCenterError] = useState<string | null>(null);
 
   const handleConfigChange = (key: keyof DeviceConfig, value: any) => {
     setConfig((prev) => ({
       ...prev,
       [key]: value,
-    }));
-  };
-
-  const handleCenterToggle = (frequency: string) => {
-    setConfig((prev) => ({
-      ...prev,
-      selectedCenters: prev.selectedCenters.includes(frequency)
-        ? prev.selectedCenters.filter((f) => f !== frequency)
-        : [...prev.selectedCenters, frequency],
     }));
   };
 
@@ -72,22 +59,34 @@ export const ConfigurationTab: React.FC = () => {
     }));
   };
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsDropdownOpen(false);
-      }
-    };
+  // Validate and add center helpers
+  const getCurrentRange = () => (config.mode === "FM" ? [88, 108] : [118, 137]);
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
+  const tryAddCenter = () => {
+    const normalized = centerInput.trim().replace(/,/g, ".");
+    // Accept inputs like "88", "88.5", "88MHz", "88.5 MHz"
+    const match = normalized.match(/^(\d+(?:\.\d+)?)\s*(?:mhz)?$/i);
+    if (!match) {
+      setCenterError("Formato inválido. Use números y punto para decimales.");
+      return;
+    }
+    const valueNum = parseFloat(match[1]);
+    const [min, max] = getCurrentRange();
+    if (Number.isNaN(valueNum) || valueNum < min || valueNum > max) {
+      setCenterError(`Fuera de rango. ${config.mode} [${min}; ${max}] MHz`);
+      return;
+    }
+    const valueStr = match[1];
+    const formatted = `${valueStr} MHz`;
+    setCenterError(null);
+    setConfig((prev) => ({
+      ...prev,
+      selectedCenters: prev.selectedCenters.includes(formatted)
+        ? prev.selectedCenters
+        : [...prev.selectedCenters, formatted],
+    }));
+    setCenterInput("");
+  };
 
   const handleModeChange = (mode: "SMA" | "FM") => {
     setConfig((prev) => ({
@@ -95,6 +94,8 @@ export const ConfigurationTab: React.FC = () => {
       mode,
       selectedCenters: [], // Clear selected centers when mode changes
     }));
+    setCenterInput("");
+    setCenterError(null);
   };
 
   const handleSendConfig = async () => {
@@ -286,7 +287,7 @@ export const ConfigurationTab: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Intervalo
+                Intervalo (Segundos)
               </label>
               <input
                 type="number"
@@ -303,7 +304,7 @@ export const ConfigurationTab: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nivel de referencia
+                Nivel de referencia (dBm)
               </label>
               <input
                 type="number"
@@ -342,7 +343,7 @@ export const ConfigurationTab: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Rango de frecuencia
+                Rango de frecuencia (MHz)
               </label>
               <select
                 value={config.mode}
@@ -358,87 +359,60 @@ export const ConfigurationTab: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Centros de frecuencia seleccionados
+                Centros de frecuencia seleccionados (MHz)
               </label>
-              <div className="relative" ref={dropdownRef}>
-                {/* Input field with tags */}
-                <div
-                  className="w-full min-h-[42px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer bg-white"
-                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    {config.selectedCenters.length > 0 ? (
-                      <>
-                        {config.selectedCenters.slice(0, 2).map((frequency) => (
-                          <span
-                            key={frequency}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-md"
-                          >
-                            {frequency}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRemoveCenter(frequency);
-                              }}
-                              className="hover:bg-blue-200 rounded-full p-0.5"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
-                        ))}
-                        {config.selectedCenters.length > 2 && (
-                          <span className="inline-flex items-center px-2 py-1 bg-gray-100 text-gray-600 text-sm rounded-md">
-                            +{config.selectedCenters.length - 2}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-gray-500 text-sm">
-                        Selecciona centros de frecuencia para {config.mode}...
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Dropdown arrow */}
-                <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <ChevronDown
-                    className={`w-4 h-4 text-gray-400 transition-transform ${
-                      isDropdownOpen ? "rotate-180" : ""
-                    }`}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={centerInput}
+                    onChange={(e) => {
+                      setCenterInput(e.target.value);
+                      if (centerError) setCenterError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        tryAddCenter();
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
+                  <button
+                    type="button"
+                    onClick={tryAddCenter}
+                    className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  >
+                    Agregar
+                  </button>
                 </div>
-
-                {/* Dropdown panel */}
-                {isDropdownOpen && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                    <div className="p-2">
-                      <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
-                        Opciones para {config.mode}
-                      </div>
-                      {FREQUENCY_OPTIONS[config.mode].map((frequency) => (
-                        <label
-                          key={frequency}
-                          className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={config.selectedCenters.includes(frequency)}
-                            onChange={() => handleCenterToggle(frequency)}
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                          />
-                          <span className="text-sm font-medium text-gray-700">
-                            {frequency}
-                          </span>
-                          {config.selectedCenters.includes(frequency) && (
-                            <CheckCircle className="w-4 h-4 text-blue-600 ml-auto" />
-                          )}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
+                {centerError && (
+                  <p className="text-sm text-red-600">{centerError}</p>
                 )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {config.selectedCenters.length > 0 ? (
+                    config.selectedCenters.map((frequency) => (
+                      <span
+                        key={frequency}
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-md"
+                      >
+                        {frequency}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCenter(frequency)}
+                          className="hover:bg-blue-200 rounded-full p-0.5"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-gray-500 text-sm">
+                      Ingrese centros y presione Enter o Agregar. Se guardan
+                      como "88 MHz".
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           </div>
