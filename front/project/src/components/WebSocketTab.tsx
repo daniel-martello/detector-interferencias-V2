@@ -23,6 +23,8 @@ export const WebSocketTab: React.FC = () => {
 
     ws.onmessage = (event) => {
       const msg = JSON.parse(event.data);
+      console.log(msg);
+
 
       const newItem: DataItem = {
         id: Math.random().toString(36).substr(2, 9),
