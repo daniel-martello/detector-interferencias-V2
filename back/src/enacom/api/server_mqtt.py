@@ -15,7 +15,7 @@ API_DIR = Path(__file__).resolve().parent
 STATIC_LIVE_DIR = API_DIR / "static" / "live"
 STATIC_LIVE_DIR.mkdir(parents=True, exist_ok=True)
 
-IF_MODEL_PATH = API_DIR / "if_model.pkl"
+IF_MODEL_PATH = API_DIR / "fm_2.joblib"
 SMA_MODEL_PATH = API_DIR / "isolation_forest_SMA.pkl"
 
 # Cargar modelos (errores claros si faltan)
