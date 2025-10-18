@@ -46,6 +46,15 @@ def on_connect(client, userdata, flags, rc, properties=None):
     print("Conectado al broker", rc)
     client.subscribe("enacom/+/spectrum")
 
+def compute_confidence(score, pred):
+    # Mapeo sigmoide centrado en 0 (ajustable)
+    raw_conf = 1 / (1 + exp(-10 * score))  # 10 controla la “curvatura”
+
+    # Si el modelo predice anomalía (-1), invertimos el sentido
+    if pred == -1:
+        raw_conf = 1 - raw_conf
+    return raw_conf
+
 def on_message(client, userdata, msg, loop):
     if loop is None:
         print("Loop todavía no inicializado!")
@@ -57,16 +66,23 @@ def on_message(client, userdata, msg, loop):
 
     if data["mode"] == "FM":
         pred = fm_model.predict(arr)[0]
+        conf = fm_model.decision_function(arr)[0]
+
     elif data["mode"] == "SMA":
         pred = sma_model.predict(arr)[0]
+        conf = sma_model.decision_function(arr)[0]
+
     else:
-        pred = -1
+        pred, conf = -1, 0
+
+    confidence = compute_confidence(conf, pred)
 
     print(f"Predicción: {pred}")
+    print(f"Confianza: {confidence}")
     # predecir...
     sweep =get_sweep_from_json(data)
     png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="back/src/enacom/api/static/live")
 
     # enviar al broadcast usando el loop principal
     pred_string = str(pred)
-    asyncio.run_coroutine_threadsafe(main.broadcast(pred_string,data, png), state.loop)
+    asyncio.run_coroutine_threadsafe(main.broadcast(pred_string,data, png, conf), state.loop)
