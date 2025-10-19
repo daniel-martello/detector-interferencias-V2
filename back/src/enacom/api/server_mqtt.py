@@ -9,7 +9,9 @@ import joblib
 import numpy as np
 from back.src.enacom.utils.plot import Plot
 from back.src.enacom.data_classes.sweep import get_sweep_from_json
+from dotenv import load_dotenv
 
+load_dotenv()
 
 API_DIR = Path(__file__).resolve().parent
 STATIC_LIVE_DIR = API_DIR / "static" / "live"
@@ -41,15 +43,38 @@ def start_mqtt():
     client.connect(MQTT_HOST, MQTT_PORT)
     client.loop_start()
 
+    print("Sensores conectados:", state.sensors)
+    print("hostname:",MQTT_HOST)
+
 
 def on_connect(client, userdata, flags, rc, properties=None):
     print("Conectado al broker", rc)
     client.subscribe("enacom/+/spectrum")
+    client.subscribe("enacom/+/status")
+    client.publish("enacom/control", json.dumps({"action": "request_info"}))
 
 def on_message(client, userdata, msg, loop):
     if loop is None:
         print("Loop todavía no inicializado!")
         return
+
+
+    if msg.topic.endswith("/status"):
+        data = json.loads(msg.payload.decode())
+        print("Mensaje MQTT:", data["status"])
+        if data["status"] == "disconnected":
+            state.sensors = [sensor for sensor in state.sensors if sensor["id"] != data["id"]]
+            print(f"Sensor {data['id']} desconectado y removido de la lista")
+            return
+        else: # when status is connected
+            state.sensors.append({
+                "id": data["id"],
+                "nombre": data["name"]
+            })
+            print(f"Sensor {data['id']} ({data['name']}) conectado y agregado a la lista")
+            return
+
+
     data = json.loads(msg.payload.decode())
     print("Mensaje MQTT:", data["mode"], len(data["freqs"]), "puntos", data["freqs"][:3], "...", data["powers"][:3], "...")
 
