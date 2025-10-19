@@ -63,15 +63,15 @@ def on_message(client, userdata, msg, loop):
         data = json.loads(msg.payload.decode())
         print("Mensaje MQTT:", data["status"])
         if data["status"] == "disconnected":
-            state.sensors = [sensor for sensor in state.sensors if sensor["id"] != msg.topic.split('/')[1]]
-            print(f"Sensor {msg.topic.split('/')[1]} desconectado y removido de la lista")
+            state.sensors = [sensor for sensor in state.sensors if sensor["id"] != data["id"]]
+            print(f"Sensor {data['id']} desconectado y removido de la lista")
             return
         else: # when status is connected
             state.sensors.append({
-                "id": msg.topic.split('/')[1],
-                "nombre": msg.topic.split('/')[1]
+                "id": data["id"],
+                "nombre": data["name"]
             })
-            print(f"Sensor {msg.topic.split('/')[1]} conectado y agregado a la lista")
+            print(f"Sensor {data['id']} ({data['name']}) conectado y agregado a la lista")
             return
 
 
