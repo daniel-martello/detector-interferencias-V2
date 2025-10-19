@@ -34,8 +34,7 @@ export const WebSocketTab: React.FC = () => {
           sensor: msg.mode,
           center: msg.center,
           pressure: 0,
-          location: "Unknown",
-          confidence: 0.5,
+          confidence: msg.confidence,
         },
         imageUrl: `${import.meta.env.VITE_API_URL}/static/live/${msg.png
           .split("/")
