@@ -1,8 +1,13 @@
+import datetime
 import os
 import asyncio
 import json
 from pathlib import Path
 import paho.mqtt.client as mqtt
+from google.oauth2 import service_account
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
+
 import back.src.enacom.api.main as main
 import back.src.enacom.api.state as state
 import joblib
@@ -25,6 +30,40 @@ sma_model = joblib.load(SMA_MODEL_PATH)
 plotter = Plot()
 
 client = None
+
+BASE_DIR = Path(__file__).resolve().parents[4]  # sube desde api/main.py hasta tesis-enacom/
+SERVICE_ACCOUNT_FILE = BASE_DIR / "encaom-anomaly-detector-b0a47bb6bc26.json"
+SCOPES = ["https://www.googleapis.com/auth/drive.file"]
+FOLDER_ID = "1B3KH7Mz0FWfCjR3uf_V12wGztN-K0eVE"
+
+creds = service_account.Credentials.from_service_account_file(
+    str(SERVICE_ACCOUNT_FILE),
+    scopes=SCOPES
+)
+drive_service = build("drive", "v3", credentials=creds)
+
+def upload_to_drive(file_path, metadata=None):
+    """Sube el archivo dado a la carpeta Drive configurada."""
+    file_name = Path(file_path).name
+    ts = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    drive_name = f"{ts}_{file_name}"
+
+    description = json.dumps(metadata, indent=2) if metadata else None
+    file_metadata = {
+        "name": drive_name,
+        "parents": [FOLDER_ID],
+        "description": description
+    }
+
+    media = MediaFileUpload(file_path, resumable=True)
+    file = drive_service.files().create(
+        body=file_metadata,
+        media_body=media,
+        fields="id, webViewLink"
+    ).execute()
+
+    print(f"Archivo subido a Drive: {file['webViewLink']}")
+    return file["webViewLink"]
 
 def start_mqtt():
     global client
@@ -76,13 +115,20 @@ def on_message(client, userdata, msg, loop):
         pred, conf = -1, 0
 
     confidence = compute_confidence(conf, pred)
-
     print(f"Predicción: {pred}")
     print(f"Confianza: {confidence}")
     # predecir...
     sweep =get_sweep_from_json(data)
     png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="back/src/enacom/api/static/live")
-
+    if pred == -1:
+        # Subir el PNG a Google Drive
+        metadata = {
+            "mode": data["mode"],
+            "center": data.get("center"),
+            "confidence": confidence,
+            "timestamp": datetime.datetime.utcnow().isoformat(),
+        }
+        upload_to_drive(png, metadata)
     # enviar al broadcast usando el loop principal
     pred_string = str(pred)
     asyncio.run_coroutine_threadsafe(main.broadcast(pred_string,data, png, conf), state.loop)
