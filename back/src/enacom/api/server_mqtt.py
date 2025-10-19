@@ -51,6 +51,7 @@ def on_connect(client, userdata, flags, rc, properties=None):
     print("Conectado al broker", rc)
     client.subscribe("enacom/+/spectrum")
     client.subscribe("enacom/+/status")
+    client.publish("enacom/control", json.dumps({"action": "request_info"}))
 
 def on_message(client, userdata, msg, loop):
     if loop is None:
