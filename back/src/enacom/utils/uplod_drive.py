@@ -13,7 +13,9 @@ CLIENT_SECRET_FILE = BASE_DIR / "client_secret_1087267508609-c8dt87e09dgm3pkeos4
 TOKEN_FILE = BASE_DIR / "token.json"
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 FOLDER_ID = "1B3KH7Mz0FWfCjR3uf_V12wGztN-K0eVE"
-
+API_DIR = Path(__file__).resolve().parent
+STATIC_LIVE_DIR = API_DIR / "static" / "live"
+STATIC_LIVE_DIR.mkdir(parents=True, exist_ok=True)
 # === AUTENTICACIÓN CON TOKEN PERSISTENTE ===
 def get_drive_service():
     """Devuelve un servicio de Google Drive autenticado con token persistente."""
@@ -44,7 +46,7 @@ def upload_to_drive(file_path, metadata=None):
     """Sube el archivo dado a la carpeta Drive configurada usando token.json persistente."""
     drive_service = get_drive_service()
 
-    file_path = Path(file_path).resolve()
+    file_path = STATIC_LIVE_DIR / file_path if not Path(file_path).is_absolute() else Path(file_path)
     if not file_path.exists():
         raise FileNotFoundError(f"❌ Archivo no encontrado: {file_path}")
 
