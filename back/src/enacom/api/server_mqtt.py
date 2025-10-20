@@ -4,9 +4,6 @@ import asyncio
 import json
 from pathlib import Path
 import paho.mqtt.client as mqtt
-from google.oauth2 import service_account
-from googleapiclient.discovery import build
-from googleapiclient.http import MediaFileUpload
 
 import back.src.enacom.api.main as main
 import back.src.enacom.api.state as state
@@ -15,6 +12,8 @@ import numpy as np
 from back.src.enacom.utils.plot import Plot
 from back.src.enacom.data_classes.sweep import get_sweep_from_json
 from dotenv import load_dotenv
+
+from back.src.enacom.utils.uplod_drive import upload_to_drive
 
 load_dotenv()
 
@@ -34,39 +33,6 @@ plotter = Plot()
 
 client = None
 
-BASE_DIR = Path(__file__).resolve().parents[4]  # sube desde api/main.py hasta tesis-enacom/
-SERVICE_ACCOUNT_FILE = BASE_DIR / "encaom-anomaly-detector-b0a47bb6bc26.json"
-SCOPES = ["https://www.googleapis.com/auth/drive.file"]
-FOLDER_ID = "1B3KH7Mz0FWfCjR3uf_V12wGztN-K0eVE"
-
-creds = service_account.Credentials.from_service_account_file(
-    str(SERVICE_ACCOUNT_FILE),
-    scopes=SCOPES
-)
-drive_service = build("drive", "v3", credentials=creds)
-
-def upload_to_drive(file_path, metadata=None):
-    """Sube el archivo dado a la carpeta Drive configurada."""
-    file_name = Path(file_path).name
-    ts = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
-    drive_name = f"{ts}_{file_name}"
-
-    description = json.dumps(metadata, indent=2) if metadata else None
-    file_metadata = {
-        "name": drive_name,
-        "parents": [FOLDER_ID],
-        "description": description
-    }
-
-    media = MediaFileUpload(file_path, resumable=True)
-    file = drive_service.files().create(
-        body=file_metadata,
-        media_body=media,
-        fields="id, webViewLink"
-    ).execute()
-
-    print(f"Archivo subido a Drive: {file['webViewLink']}")
-    return file["webViewLink"]
 
 def start_mqtt():
     global client
