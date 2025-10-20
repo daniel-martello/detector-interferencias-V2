@@ -14,7 +14,9 @@ import joblib
 import numpy as np
 from back.src.enacom.utils.plot import Plot
 from back.src.enacom.data_classes.sweep import get_sweep_from_json
+from dotenv import load_dotenv
 
+load_dotenv()
 
 API_DIR = Path(__file__).resolve().parent
 STATIC_LIVE_DIR = API_DIR / "static" / "live"
@@ -22,6 +24,7 @@ STATIC_LIVE_DIR.mkdir(parents=True, exist_ok=True)
 
 IF_MODEL_PATH = API_DIR / "fm_2.joblib"
 SMA_MODEL_PATH = API_DIR / "isolation_forest_SMA.pkl"
+FM_RANGE_PATH = API_DIR / "fm_score_range.pkl"
 
 # Cargar modelos (errores claros si faltan)
 fm_model = joblib.load(IF_MODEL_PATH)
@@ -85,15 +88,22 @@ def on_connect(client, userdata, flags, rc, properties=None):
     print("Conectado al broker", rc)
     client.subscribe("enacom/+/spectrum")
 
-def compute_confidence(score, pred):
-    # Mapeo sigmoide centrado en 0 (ajustable)
-    raw_conf = 1 / (1 + exp(-10 * score))  # 10 controla la “curvatura”
+def compute_confidence(conf, pred, min_score=-0.1, max_score=0.1):
+    """
+    Devuelve un valor de confianza entre 0 y 100.
+    conf: valor del decision_function
+    pred: -1 (anomalía) o 1 (normal)
+    min_score / max_score: rango esperado del modelo
+    """
 
-    # Si el modelo predice anomalía (-1), invertimos el sentido
+    # Escalar a 0–1
+    conf_scaled = (conf - min_score) / (max_score - min_score)
+    conf_scaled = np.clip(conf_scaled, 0, 1)
+
     if pred == -1:
-        raw_conf = 1 - raw_conf
-    return raw_conf
+        conf_scaled = 1 - conf_scaled
 
+    return round(conf_scaled * 100, 2)
 def on_message(client, userdata, msg, loop):
     if loop is None:
         print("Loop todavía no inicializado!")
@@ -103,22 +113,25 @@ def on_message(client, userdata, msg, loop):
 
     arr = np.array(data["powers"]).reshape(1, -1)
 
+    FM_RANGE = joblib.load(FM_RANGE_PATH)
+    print("FM RANGE:", FM_RANGE)
     if data["mode"] == "FM":
         pred = fm_model.predict(arr)[0]
         conf = fm_model.decision_function(arr)[0]
+        confidence = compute_confidence(conf, pred, *FM_RANGE)
 
     elif data["mode"] == "SMA":
         pred = sma_model.predict(arr)[0]
         conf = sma_model.decision_function(arr)[0]
-
+        confidence = compute_confidence(conf, pred, *FM_RANGE)
     else:
         pred, conf = -1, 0
 
-    confidence = compute_confidence(conf, pred)
     print(f"Predicción: {pred}")
     print(f"Confianza: {confidence}")
     # predecir...
     sweep =get_sweep_from_json(data)
+
     png = plotter.generate_with_matplotlib(sweep,data["center"] ,output_dir="back/src/enacom/api/static/live")
     if pred == -1:
         # Subir el PNG a Google Drive
