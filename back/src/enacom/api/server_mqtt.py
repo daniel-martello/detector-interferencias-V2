@@ -22,8 +22,9 @@ STATIC_LIVE_DIR = API_DIR / "static" / "live"
 STATIC_LIVE_DIR.mkdir(parents=True, exist_ok=True)
 
 IF_MODEL_PATH = API_DIR / "fm_2.joblib"
-SMA_MODEL_PATH = API_DIR / "isolation_forest_SMA.pkl"
+SMA_MODEL_PATH = API_DIR / "sma_2.joblib"
 FM_RANGE_PATH = API_DIR / "fm_score_range.pkl"
+SMA_RANGE_PATH = API_DIR / "sma_score_range.pkl"
 
 # Cargar modelos (errores claros si faltan)
 fm_model = joblib.load(IF_MODEL_PATH)
@@ -103,6 +104,7 @@ def on_message(client, userdata, msg, loop):
     arr = np.array(data["powers"]).reshape(1, -1)
 
     FM_RANGE = joblib.load(FM_RANGE_PATH)
+    SMA_RANGE = joblib.load(SMA_RANGE_PATH)
     print("FM RANGE:", FM_RANGE)
     if data["mode"] == "FM":
         pred = fm_model.predict(arr)[0]
@@ -112,7 +114,7 @@ def on_message(client, userdata, msg, loop):
     elif data["mode"] == "SMA":
         pred = sma_model.predict(arr)[0]
         conf = sma_model.decision_function(arr)[0]
-        confidence = compute_confidence(conf, pred, *FM_RANGE)
+        confidence = compute_confidence(conf, pred, *SMA_RANGE)
     else:
         pred, conf = -1, 0
 
