@@ -1,4 +1,4 @@
-from pipeline.pipelines_generator import get_fm_pipeline,get_sma_pipeline
+from back.src.enacom.prediction_pipeline.pipeline.pipelines_generator import get_fm_pipeline,get_sma_pipeline
 
 class PipelineOrchestrator:
     def __init__(self):

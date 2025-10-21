@@ -1,6 +1,6 @@
 import joblib
 
-from rule_interface import Rule
+from back.src.enacom.prediction_pipeline.rule.rule_interface import Rule
 import numpy as np
 
 class BellShapeRule(Rule):
@@ -33,7 +33,7 @@ class SpuriousRule(Rule):
 
     def apply(self, signal) -> int:
         signal_region = signal[self.region[0]:self.region[1]]
-        comparison_point = np.max(signal[self.comparison_region[0],self.comparison_region[1]])
+        comparison_point = np.max(signal[self.comparison_region[0]:self.comparison_region[1]])
         if np.max(signal_region) > comparison_point:
             return -1
         return 1
