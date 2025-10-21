@@ -66,7 +66,7 @@ def on_message(client, userdata, msg, loop):
     data = json.loads(msg.payload.decode())
     print("Mensaje MQTT:", data["mode"], len(data["freqs"]), "puntos", data["freqs"][:3], "...", data["powers"][:3], "...")
 
-    arr = np.array(data["powers"]).reshape(1, -1)
+    arr = np.array(data["powers"])
     pred, confidence = orchestrator.predict(data["mode"],arr)
 
     png = handle_plot(data)
