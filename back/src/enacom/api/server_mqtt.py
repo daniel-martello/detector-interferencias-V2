@@ -107,7 +107,7 @@ def on_message(client, userdata, msg, loop):
             "confidence": confidence,
             "timestamp": datetime.datetime.utcnow().isoformat(),
         }
-        upload_to_drive(png, metadata)
+        upload_to_drive(png, data["mode"], metadata)
     # enviar al broadcast usando el loop principal
     pred_string = str(pred)
     asyncio.run_coroutine_threadsafe(main.broadcast(pred_string,data, png, conf), state.loop)
