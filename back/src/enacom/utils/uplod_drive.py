@@ -13,8 +13,9 @@ CLIENT_SECRET_FILE = BASE_DIR / "client_secret_1087267508609-c8dt87e09dgm3pkeos4
 TOKEN_FILE = BASE_DIR / "token.json"
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 FOLDER_ID = "1B3KH7Mz0FWfCjR3uf_V12wGztN-K0eVE"
-API_DIR = Path(__file__).resolve().parent
-STATIC_LIVE_DIR = API_DIR / "static" / "live"
+API_DIR = Path(__file__).resolve().parents[1]
+print(API_DIR)
+STATIC_LIVE_DIR = API_DIR / "api" / "static" / "live"
 STATIC_LIVE_DIR.mkdir(parents=True, exist_ok=True)
 # === AUTENTICACIÓN CON TOKEN PERSISTENTE ===
 def get_drive_service():
