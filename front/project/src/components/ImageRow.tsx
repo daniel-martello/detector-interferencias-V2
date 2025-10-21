@@ -62,7 +62,7 @@ export const ImageRow: React.FC<ImageRowProps> = ({ data }) => {
             <div>
               {data.metadata.confidence && (
                 <p className="text-sm text-gray-600">
-                  Confidence: {(data.metadata.confidence * 100).toFixed(1)}%
+                  Confidence: {data.metadata.confidence}%
                 </p>
               )}
             </div>
@@ -172,7 +172,7 @@ export const ImageRow: React.FC<ImageRowProps> = ({ data }) => {
                           Confianza
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600">
-                          {(data.metadata.confidence * 100).toFixed(1)}%
+                          {data.metadata.confidence}%
                         </td>
                       </tr>
                     )}
