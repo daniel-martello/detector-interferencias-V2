@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Send,
   RotateCcw,
@@ -6,10 +6,10 @@ import {
   AlertCircle,
   Wifi,
   X,
+  RefreshCw,
 } from "lucide-react";
 
 interface DeviceConfig {
-  sensorId: string;
   interval: number;
   referenceLevel: number;
   location: string;
@@ -21,7 +21,6 @@ interface DeviceConfig {
 
 export const ConfigurationTab: React.FC = () => {
   const [config, setConfig] = useState<DeviceConfig>({
-    sensorId: "SENSOR_001",
     interval: 30,
     referenceLevel: -30,
     location: "Building A - Floor 1",
@@ -44,12 +43,69 @@ export const ConfigurationTab: React.FC = () => {
   >(null);
   const [centerInput, setCenterInput] = useState("");
   const [centerError, setCenterError] = useState<string | null>(null);
+  const [sensors, setSensors] = useState<any[]>([]);
+  const [isLoadingSensors, setIsLoadingSensors] = useState(false);
+  const [selectedSensors, setSelectedSensors] = useState<string[]>([]);
 
   const handleConfigChange = (key: keyof DeviceConfig, value: any) => {
     setConfig((prev) => ({
       ...prev,
       [key]: value,
     }));
+  };
+
+  const fetchSensors = async () => {
+    setIsLoadingSensors(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/sensors`);
+      if (response.ok) {
+        const data = await response.json();
+        setSensors(data);
+      } else {
+        console.error("Error fetching sensors:", response.statusText);
+      }
+    } catch (error) {
+      console.error("Error fetching sensors:", error);
+    } finally {
+      setIsLoadingSensors(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSensors();
+  }, []);
+
+  const handleSensorSelection = (sensorId: string) => {
+    if (sensorId === "todos") {
+      // Si selecciona "Todos", seleccionar todos los sensores disponibles
+      const allSensorIds = sensors.map(
+        (sensor) => sensor.id || `sensor_${sensors.indexOf(sensor)}`
+      );
+      setSelectedSensors(allSensorIds);
+    } else {
+      // Toggle individual sensor
+      setSelectedSensors((prev) => {
+        if (prev.includes(sensorId)) {
+          return prev.filter((id) => id !== sensorId);
+        } else {
+          return [...prev, sensorId];
+        }
+      });
+    }
+  };
+
+  const isSensorSelected = (sensorId: string) => {
+    return selectedSensors.includes(sensorId);
+  };
+
+  const isAllSelected = () => {
+    const allSensorIds = sensors.map(
+      (sensor) => sensor.id || `sensor_${sensors.indexOf(sensor)}`
+    );
+    return (
+      allSensorIds.length > 0 &&
+      allSensorIds.every((id) => selectedSensors.includes(id))
+    );
   };
 
   const handleRemoveCenter = (frequency: string) => {
@@ -108,6 +164,7 @@ export const ConfigurationTab: React.FC = () => {
         config.referenceLevel > 0
           ? -config.referenceLevel
           : config.referenceLevel,
+      selectedSensors: selectedSensors,
     };
 
     try {
@@ -150,6 +207,7 @@ export const ConfigurationTab: React.FC = () => {
           config.referenceLevel > 0
             ? -config.referenceLevel
             : config.referenceLevel,
+        selectedSensors: selectedSensors,
       };
 
       const configResponse = await fetch(
@@ -179,6 +237,7 @@ export const ConfigurationTab: React.FC = () => {
           headers: {
             "Content-Type": "application/json",
           },
+          body: JSON.stringify({ selectedSensors: selectedSensors }),
         }
       );
 
@@ -208,6 +267,7 @@ export const ConfigurationTab: React.FC = () => {
           headers: {
             "Content-Type": "application/json",
           },
+          body: JSON.stringify({ selectedSensors: selectedSensors }),
         }
       );
 
@@ -225,7 +285,6 @@ export const ConfigurationTab: React.FC = () => {
 
   const handleReset = () => {
     setConfig({
-      sensorId: "SENSOR_001",
       interval: 30,
       referenceLevel: -30,
       location: "Building A - Floor 1",
@@ -234,6 +293,7 @@ export const ConfigurationTab: React.FC = () => {
     });
     setSendStatus(null);
     setStartStatus(null);
+    setSelectedSensors([]);
   };
 
   return (
@@ -272,18 +332,6 @@ export const ConfigurationTab: React.FC = () => {
             <h3 className="text-lg font-semibold text-gray-900">
               Ajustes básicos
             </h3>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                ID del sensor
-              </label>
-              <input
-                type="text"
-                value={config.sensorId}
-                onChange={(e) => handleConfigChange("sensorId", e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -332,6 +380,105 @@ export const ConfigurationTab: React.FC = () => {
                 onChange={(e) => handleConfigChange("location", e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-medium text-gray-700">
+                  Sensores a configurar
+                </label>
+                <button
+                  onClick={fetchSensors}
+                  disabled={isLoadingSensors}
+                  className="flex items-center space-x-1 px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${
+                      isLoadingSensors ? "animate-spin" : ""
+                    }`}
+                  />
+                  <span>Actualizar</span>
+                </button>
+              </div>
+
+              {isLoadingSensors ? (
+                <div className="flex items-center justify-center py-4">
+                  <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="ml-2 text-sm text-gray-600">
+                    Cargando...
+                  </span>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-3">
+                  {/* Opción "Todos" */}
+                  <label className="flex items-center space-x-2 p-2 bg-gray-50 rounded cursor-pointer hover:bg-gray-100 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={isAllSelected()}
+                      onChange={() => handleSensorSelection("todos")}
+                      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    />
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                      <span className="text-sm font-medium text-gray-900">
+                        Todos los sensores ({sensors.length})
+                      </span>
+                    </div>
+                  </label>
+
+                  {/* Sensores individuales */}
+                  {sensors.length > 0 ? (
+                    sensors.map((sensor, index) => {
+                      const sensorId = sensor.id || `sensor_${index}`;
+                      return (
+                        <label
+                          key={sensorId}
+                          className="flex items-center space-x-2 p-2 bg-gray-50 rounded cursor-pointer hover:bg-gray-100 transition-colors"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSensorSelected(sensorId)}
+                            onChange={() => handleSensorSelection(sensorId)}
+                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                          />
+                          <div className="flex items-center justify-between w-full">
+                            <div className="flex items-center space-x-2">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">
+                                  {sensor.nombre ||
+                                    sensor.id ||
+                                    `Sensor ${index + 1}`}
+                                </p>
+                                <p className="text-xs text-gray-600">
+                                  {sensor.id}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })
+                  ) : (
+                    <div className="text-center py-4 text-gray-500">
+                      <Wifi className="w-6 h-6 mx-auto mb-1 text-gray-400" />
+                      <p className="text-sm">No hay sensores conectados</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Resumen de selección */}
+              {selectedSensors.length > 0 && (
+                <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-xs text-blue-800">
+                  <span className="font-medium">
+                    {selectedSensors.length} sensor
+                    {selectedSensors.length !== 1 ? "es" : ""} seleccionado
+                    {selectedSensors.length !== 1 ? "s" : ""}:
+                  </span>{" "}
+                  {selectedSensors.join(", ")}
+                </div>
+              )}
             </div>
           </div>
 
@@ -473,7 +620,6 @@ export const ConfigurationTab: React.FC = () => {
           <div className="flex items-center space-x-3">
             <button
               onClick={handleStart}
-              disabled={isStarting || deviceStatus === "running"}
               className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
                 deviceStatus === "running"
                   ? "bg-green-100 text-green-800 border border-green-200 cursor-not-allowed"

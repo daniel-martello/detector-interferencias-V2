@@ -63,38 +63,68 @@ app.add_middleware(
 @app.post("/device/config")
 async def update_config(config: dict):
     """
-       Recibe un JSON con la configuración de la antena
-       y lo publica al broker MQTT para que la antena lo reciba.
-       """
+    Recibe un JSON con la configuración de la antena
+    y lo publica al broker MQTT para que la antena lo reciba.
+    """
     try:
-        # Publicar al tópico MQTT que escuche la antena
-        topic = "antenna/config"
-        payload = json.dumps(config)
+        selected_sensors = config.get("selectedSensors", [])
+        
+        if not selected_sensors:
+            return {"success": False, "message": "No se seleccionaron sensores"}
+        
+        # Enviar configuración a cada sensor seleccionado
+        for sensor_id in selected_sensors:
+            topic = f"enacom/{sensor_id}/config"
+            payload = json.dumps(config)
+            server_mqtt.client.publish(topic, payload)
+            print(f"Configuración enviada a {sensor_id}: {config}")
 
-        server_mqtt.client.publish(topic, payload)
-
-        return {"success": True, "message": "Configuración enviada a la antena"}
+        return {"success": True, "message": f"Configuración enviada a {len(selected_sensors)} sensores"}
     except Exception as e:
         return {"success": False, "message": f"Error enviando config: {str(e)}"}
 
 
 @app.post("/device/start")
-async def start_device():
+async def start_device(request: dict):
+    """
+    Inicia los sensores seleccionados
+    """
     try:
-        topic = "antenna/control"
-        payload = json.dumps({"action": "start"})
-        server_mqtt.client.publish(topic, payload)
-        return {"success": True, "message": "Comando START enviado"}
+        selected_sensors = request.get("selectedSensors", [])
+        
+        if not selected_sensors:
+            return {"success": False, "message": "No se seleccionaron sensores"}
+        
+        # Enviar comando start a cada sensor seleccionado
+        for sensor_id in selected_sensors:
+            topic = f"enacom/{sensor_id}/control"
+            payload = json.dumps({"action": "start"})
+            server_mqtt.client.publish(topic, payload)
+            print(f"Comando START enviado a {sensor_id}")
+
+        return {"success": True, "message": f"Comando START enviado a {len(selected_sensors)} sensores"}
     except Exception as e:
         return {"success": False, "message": str(e)}
 
 @app.post("/device/stop")
-async def stop_device():
+async def stop_device(request: dict):
+    """
+    Detiene los sensores seleccionados
+    """
     try:
-        topic = "antenna/control"
-        payload = json.dumps({"action": "stop"})
-        server_mqtt.client.publish(topic, payload)
-        return {"success": True, "message": "Comando STOP enviado"}
+        selected_sensors = request.get("selectedSensors", [])
+        
+        if not selected_sensors:
+            return {"success": False, "message": "No se seleccionaron sensores"}
+        
+        # Enviar comando stop a cada sensor seleccionado
+        for sensor_id in selected_sensors:
+            topic = f"enacom/{sensor_id}/control"
+            payload = json.dumps({"action": "stop"})
+            server_mqtt.client.publish(topic, payload)
+            print(f"Comando STOP enviado a {sensor_id}")
+
+        return {"success": True, "message": f"Comando STOP enviado a {len(selected_sensors)} sensores"}
     except Exception as e:
         return {"success": False, "message": str(e)}
 
@@ -199,3 +229,8 @@ def list_all_plots():
         })
 
     return data
+
+@app.get("/sensors")
+def list_sensors():
+    """Obtener lista de todos los sensores conectados"""
+    return state.sensors
