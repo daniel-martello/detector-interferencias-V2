@@ -34,7 +34,13 @@ export const WebSocketTab: React.FC = () => {
           sensor: msg.mode,
           center: msg.center,
           pressure: 0,
-          confidence: msg.confidence,
+          // Normalizar por si llega en 0-1 o ya en 0-100
+          confidence: (() => {
+            const c = Number(msg.confidence);
+            if (isNaN(c)) return 0;
+            const pct = c <= 1 ? c * 100 : c;
+            return Math.min(100, Math.max(0, Math.round(pct)));
+          })(),
         },
         imageUrl: `${import.meta.env.VITE_API_URL}/static/live/${msg.png
           .split("/")

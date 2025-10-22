@@ -74,7 +74,13 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
               {item.metadata.sensor}
             </div>
             <div className="text-xs text-gray-500">
-              Confianza: {(item.metadata.confidence)}%
+              {(() => {
+                const c = Number(item.metadata.confidence);
+                const pct = isNaN(c)
+                  ? 0
+                  : Math.min(100, Math.max(0, c <= 1 ? c * 100 : c));
+                return `Confianza: ${Math.round(pct)}%`;
+              })()}
             </div>
           </div>
         </div>
