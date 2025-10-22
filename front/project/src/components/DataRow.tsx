@@ -74,7 +74,7 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
               {item.metadata.sensor}
             </div>
             <div className="text-xs text-gray-500">
-              Confianza: {(item.metadata.confidence * 100).toFixed(1)}%
+              Confianza: {(item.metadata.confidence)}%
             </div>
           </div>
         </div>
@@ -129,16 +129,16 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
                   <span className="text-gray-600">Calidad de datos:</span>
                   <span
                     className={`font-medium ${
-                      item.metadata.confidence > 0.8
+                      item.metadata.confidence > 80
                         ? "text-green-600"
-                        : item.metadata.confidence > 0.6
+                        : item.metadata.confidence > 60
                         ? "text-yellow-600"
                         : "text-red-600"
                     }`}
                   >
-                    {item.metadata.confidence > 0.8
+                    {item.metadata.confidence > 80
                       ? "Excelente"
-                      : item.metadata.confidence > 0.6
+                      : item.metadata.confidence > 60
                       ? "Buena"
                       : "Baja"}
                   </span>

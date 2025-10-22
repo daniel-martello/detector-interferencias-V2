@@ -1,0 +1,64 @@
+import joblib
+
+from back.src.enacom.prediction_pipeline.rule.rule_interface import Rule
+import numpy as np
+
+class BellShapeRule(Rule):
+
+    def __init__(self, threshold,center,left,right):
+        self.threshold = threshold
+        self.center = center
+        self.left = left
+        self.right = right
+
+    def apply(self, signal) -> int:
+        left = signal[self.left - 5:self.left+5]
+        center = signal[self.center - 5:self.center + 5]
+        right = signal[self.right - 5:self.right + 5]
+        mean_left, mean_center, mean_right = np.mean(left), np.mean(center), np.mean(right)
+
+        if (mean_center - mean_left > self.threshold) and (mean_center - mean_right > self.threshold):
+            return 1
+        return -1
+
+    def computeConfidence(self, signal, prediction) -> float:
+        return 100
+
+
+class SpuriousRule(Rule):
+
+    def __init__(self, comparison_region,region):
+        self.comparison_region = comparison_region
+        self.region = region
+
+    def apply(self, signal) -> int:
+        signal_region = signal[self.region[0]:self.region[1]]
+        comparison_point = np.max(signal[self.comparison_region[0]:self.comparison_region[1]])
+        if np.max(signal_region) > comparison_point:
+            return -1
+        return 1
+
+    def computeConfidence(self, signal, prediction) -> float:
+        return 100
+
+class PreTraiendModelRule(Rule):
+
+    def __init__(self,model_path,range_path):
+        self.model = joblib.load(model_path)
+        self.range = joblib.load(range_path)
+
+    def apply(self, signal: np.ndarray) -> int:
+        return self.model.predict(signal.reshape(1, -1))[0]
+
+    def computeConfidence(self, signal, prediction) -> float:
+        conf = self.model.decision_function(signal.reshape(1, -1))[0]
+        return self._compute(conf,prediction, *self.range)
+
+    def _compute(self, conf, pred, min_score, max_score):
+        conf_scaled = (conf - min_score) / (max_score - min_score)
+        conf_scaled = np.clip(conf_scaled, 0, 1)
+
+        if pred == -1:
+            conf_scaled = 1 - conf_scaled
+
+        return round(conf_scaled * 100, 2)
