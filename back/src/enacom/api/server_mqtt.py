@@ -70,8 +70,8 @@ def on_message(client, userdata, msg, loop):
     pred, confidence = orchestrator.predict(data)
 
     png = handle_plot(data)
-
-    handle_upload_to_drive(confidence, data, png, pred)
+    if pred != "Ruido de piso":
+        handle_upload_to_drive(confidence, data, png, pred)
 
     asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence), state.loop)
 
