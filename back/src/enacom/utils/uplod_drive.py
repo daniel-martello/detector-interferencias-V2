@@ -55,7 +55,7 @@ def get_or_create_folder(service, name, parent_id=None):
     print(f"📁 Carpeta creada: {name} ({folder['id']})")
     return folder["id"]
 
-def upload_to_drive(file_path, mode, metadata=None):
+def upload_to_drive(file_path, mode,pred, metadata=None):
     drive_service = get_drive_service()
 
     file_path = STATIC_LIVE_DIR / file_path if not Path(file_path).is_absolute() else Path(file_path)
@@ -65,9 +65,12 @@ def upload_to_drive(file_path, mode, metadata=None):
     file_name = file_path.name
     ts = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
     drive_name = f"{ts}_{file_name}"
-
+    if pred == -1:
+        pred_folder_id = get_or_create_folder(drive_service, "Interferencia", FOLDER_ID)
+    else:
+        pred_folder_id = get_or_create_folder(drive_service, "Normal", FOLDER_ID)
     today_str = datetime.datetime.utcnow().strftime("%Y-%m-%d")
-    date_folder_id = get_or_create_folder(drive_service, today_str, FOLDER_ID)
+    date_folder_id = get_or_create_folder(drive_service, today_str, pred_folder_id)
     mode_folder_id = get_or_create_folder(drive_service, mode, date_folder_id)
 
     description = json.dumps(metadata, indent=2) if metadata else None
