@@ -14,7 +14,7 @@ interface DeviceConfig {
   referenceLevel: number;
   location: string;
   mode: "SMA" | "FM";
-  selectedCenters: string[];
+  selectedCenters: [string, number][];
 }
 
 // Removed predefined options; centers are now entered manually
@@ -42,6 +42,7 @@ export const ConfigurationTab: React.FC = () => {
     "configuring" | "starting" | "success" | "error" | null
   >(null);
   const [centerInput, setCenterInput] = useState("");
+  const [thresholdInput, setThresholdInput] = useState("");
   const [centerError, setCenterError] = useState<string | null>(null);
   const [sensors, setSensors] = useState<any[]>([]);
   const [isLoadingSensors, setIsLoadingSensors] = useState(false);
@@ -111,7 +112,7 @@ export const ConfigurationTab: React.FC = () => {
   const handleRemoveCenter = (frequency: string) => {
     setConfig((prev) => ({
       ...prev,
-      selectedCenters: prev.selectedCenters.filter((f) => f !== frequency),
+      selectedCenters: prev.selectedCenters.filter(([f]) => f !== frequency),
     }));
   };
 
@@ -133,15 +134,21 @@ export const ConfigurationTab: React.FC = () => {
       return;
     }
     const valueStr = match[1];
+    const thresholdNum = parseFloat(thresholdInput);
+    if (Number.isNaN(thresholdNum) || thresholdNum >= 0) {
+      setCenterError("El umbral debe ser un número negativo (ej. -60).");
+      return;
+    }
+
     const formatted = `${valueStr} MHz`;
     setCenterError(null);
     setConfig((prev) => ({
       ...prev,
-      selectedCenters: prev.selectedCenters.includes(formatted)
-        ? prev.selectedCenters
-        : [...prev.selectedCenters, formatted],
+      selectedCenters: [...prev.selectedCenters, [formatted, thresholdNum]],
     }));
+
     setCenterInput("");
+    setThresholdInput("");
   };
 
   const handleModeChange = (mode: "SMA" | "FM") => {
@@ -512,6 +519,7 @@ export const ConfigurationTab: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
+                    placeholder="Centro (MHz)"
                     value={centerInput}
                     onChange={(e) => {
                       setCenterInput(e.target.value);
@@ -523,7 +531,23 @@ export const ConfigurationTab: React.FC = () => {
                         tryAddCenter();
                       }
                     }}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Umbral (dBm)"
+                    value={thresholdInput}
+                    onChange={(e) => {
+                      setThresholdInput(e.target.value);
+                      if (centerError) setCenterError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        tryAddCenter();
+                      }
+                    }}
+                    className="w-1/3 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                   <button
                     type="button"
@@ -538,12 +562,15 @@ export const ConfigurationTab: React.FC = () => {
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   {config.selectedCenters.length > 0 ? (
-                    config.selectedCenters.map((frequency) => (
+                    config.selectedCenters.map(([frequency, threshold]) => (
                       <span
                         key={frequency}
-                        className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-md"
+                        className="inline-flex items-center gap-2 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-md"
                       >
-                        {frequency}
+                        <span>{frequency}</span>
+                        <span className="text-xs text-blue-700">
+                          ({threshold} dBm)
+                        </span>
                         <button
                           type="button"
                           onClick={() => handleRemoveCenter(frequency)}
@@ -555,8 +582,8 @@ export const ConfigurationTab: React.FC = () => {
                     ))
                   ) : (
                     <span className="text-gray-500 text-sm">
-                      Ingrese centros y presione Enter o Agregar. Se guardan
-                      como "88 MHz".
+                      Ingrese centros y umbrales de piso de ruido, luego
+                      presione Agregar.
                     </span>
                   )}
                 </div>

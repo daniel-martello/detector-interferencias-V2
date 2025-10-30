@@ -1,12 +1,15 @@
+import numpy as np
+
 class Pipeline:
     def __init__(self, rules):
         self.rules = rules
 
-    def predict(self,signal) -> (int,float):
+    def predict(self,data) -> (int,float):
         pred = 1
+        signal = np.array(data["powers"])
         for rule in self.rules:
-            prediction = rule.apply(signal)
+            prediction = rule.apply(data)
             pred = prediction
-            if prediction == -1:
-                return -1, rule.computeConfidence(signal,prediction)
+            if prediction == -1 or prediction == 0:
+                return prediction, rule.computeConfidence(signal,prediction)
         return 1 , self.rules[-1].computeConfidence(signal,pred)
