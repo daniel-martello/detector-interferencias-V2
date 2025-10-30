@@ -1,11 +1,5 @@
 import React, { useState } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  MapPin,
-  Gauge,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, MapPin } from "lucide-react";
 import { DataItem } from "../types";
 
 interface DataRowProps {
@@ -27,25 +21,26 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
 
   const getTypeColor = (type: string) => {
     switch (type) {
-    case "Anomalia":
-      return "bg-red-100 text-red-800 border-red-200"; // 🔴 Anomalía
-    case "Ruido de piso":
-      return "bg-yellow-100 text-yellow-800 border-yellow-200"; // 🟡 Piso de ruido
-    case "Normal":
-    default:
-      return "bg-green-100 text-green-800 border-green-200"; // 🟢 Normal
-  }
+      case "Anomalia":
+        return "bg-red-100 text-red-800 border-red-200"; // 🔴 Anomalía
+      case "Ruido de piso":
+        return "bg-yellow-100 text-yellow-800 border-yellow-200"; // 🟡 Piso de ruido
+      case "Normal":
+      default:
+        return "bg-green-100 text-green-800 border-green-200"; // 🟢 Normal
+    }
+  };
 
   const getTypeIcon = (type: string) => {
-     switch (type) {
-    case "Anomalia":
-      return "⚠️"; // Anomalía
-    case "Ruido de piso":
-      return "📉"; // Piso de ruido
-    case "Normal":
-    default:
-      return "✅"; // Normal
-  }
+    switch (type) {
+      case "Anomalia":
+        return "⚠️"; // Anomalía
+      case "Ruido de piso":
+        return "📉"; // Piso de ruido
+      case "Normal":
+      default:
+        return "✅"; // Normal
+    }
   };
 
   return (
@@ -87,7 +82,7 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
               {item.metadata.sensor}
             </div>
             <div className="text-xs text-gray-500">
-                Confianza: {Math.round(item.metadata.confidence)}%
+              Confianza: {Math.round(item.metadata.confidence)}%
             </div>
           </div>
         </div>
@@ -97,10 +92,6 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
             <span>centro: {item.metadata.center}MHz</span>
           </div>
 
-          <div className="flex items-center text-sm text-gray-600">
-            <MapPin className="w-4 h-4 mr-2 text-green-500" />
-            <span>{item.metadata.location}</span>
-          </div>
         </div>
 
         {item.description && (
@@ -163,4 +154,4 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
       )}
     </div>
   );
-};}
+};

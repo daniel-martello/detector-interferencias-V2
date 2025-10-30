@@ -112,11 +112,9 @@ export const ConfigurationTab: React.FC = () => {
   const handleRemoveCenter = (frequency: string) => {
     setConfig((prev) => ({
       ...prev,
-      selectedCenters: prev.selectedCenters.filter(
-        ([f]) => f !== frequency
-      ),
+      selectedCenters: prev.selectedCenters.filter(([f]) => f !== frequency),
     }));
-};
+  };
 
   // Validate and add center helpers
   const getCurrentRange = () => (config.mode === "FM" ? [88, 108] : [118, 137]);
@@ -145,17 +143,13 @@ export const ConfigurationTab: React.FC = () => {
     const formatted = `${valueStr} MHz`;
     setCenterError(null);
     setConfig((prev) => ({
-    ...prev,
-    selectedCenters: [
-      ...prev.selectedCenters,
-      [formatted, thresholdNum],
-    ],
+      ...prev,
+      selectedCenters: [...prev.selectedCenters, [formatted, thresholdNum]],
     }));
 
     setCenterInput("");
     setThresholdInput("");
-    };
-
+  };
 
   const handleModeChange = (mode: "SMA" | "FM") => {
     setConfig((prev) => ({
@@ -523,58 +517,75 @@ export const ConfigurationTab: React.FC = () => {
               </label>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Centro (MHz)"
-                      value={centerInput}
-                      onChange={(e) => {
-                        setCenterInput(e.target.value);
-                        if (centerError) setCenterError(null);
-                      }}
-                      className="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Umbral (dBm)"
-                      value={thresholdInput}
-                      onChange={(e) => {
-                        setThresholdInput(e.target.value);
-                        if (centerError) setCenterError(null);
-                      }}
-                      className="w-1/3 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={tryAddCenter}
-                      className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                    >
-                      Agregar
-                    </button>
-                  </div>
-                  {centerError && <p className="text-sm text-red-600">{centerError}</p>}
+                  <input
+                    type="text"
+                    placeholder="Centro (MHz)"
+                    value={centerInput}
+                    onChange={(e) => {
+                      setCenterInput(e.target.value);
+                      if (centerError) setCenterError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        tryAddCenter();
+                      }
+                    }}
+                    className="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Umbral (dBm)"
+                    value={thresholdInput}
+                    onChange={(e) => {
+                      setThresholdInput(e.target.value);
+                      if (centerError) setCenterError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        tryAddCenter();
+                      }
+                    }}
+                    className="w-1/3 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={tryAddCenter}
+                    className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  >
+                    Agregar
+                  </button>
+                </div>
+                {centerError && (
+                  <p className="text-sm text-red-600">{centerError}</p>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
-                   {config.selectedCenters.length > 0 ? (
-                      config.selectedCenters.map(([frequency, threshold]) => (
-                        <span
-                          key={frequency}
-                          className="inline-flex items-center gap-2 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-md"
-                        >
-                          <span>{frequency} MHz</span>
-                          <span className="text-xs text-blue-700">({threshold} dBm)</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveCenter(frequency)}
-                            className="hover:bg-blue-200 rounded-full p-0.5"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                  {config.selectedCenters.length > 0 ? (
+                    config.selectedCenters.map(([frequency, threshold]) => (
+                      <span
+                        key={frequency}
+                        className="inline-flex items-center gap-2 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-md"
+                      >
+                        <span>{frequency}</span>
+                        <span className="text-xs text-blue-700">
+                          ({threshold} dBm)
                         </span>
-                      ))
-                    ) : (
-                      <span className="text-gray-500 text-sm">
-                        Ingrese centros y umbrales de piso de ruido, luego presione Agregar.
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCenter(frequency)}
+                          className="hover:bg-blue-200 rounded-full p-0.5"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
                       </span>
-                    )}
+                    ))
+                  ) : (
+                    <span className="text-gray-500 text-sm">
+                      Ingrese centros y umbrales de piso de ruido, luego
+                      presione Agregar.
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

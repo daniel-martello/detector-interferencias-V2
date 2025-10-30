@@ -49,10 +49,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
             "\\",
             "/"
           )}`,
-          description:
-            item.mode === "anomaly"
-              ? "Historical anomaly detected and archived"
-              : "Normal operation data_classes archived for reference",
+          description: "",
         }));
 
         // Sort by timestamp (newest first)
