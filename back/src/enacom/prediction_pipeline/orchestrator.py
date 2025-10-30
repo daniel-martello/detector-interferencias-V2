@@ -1,3 +1,5 @@
+import string
+
 from back.src.enacom.prediction_pipeline.pipeline.pipelines_generator import get_fm_pipeline,get_sma_pipeline
 
 class PipelineOrchestrator:
@@ -7,8 +9,18 @@ class PipelineOrchestrator:
            "SMA": get_sma_pipeline()
         }
 
-    def predict(self, mode, signal) -> (int,float):
+    def predict(self, data) -> (string,float):
+        mode = data["mode"]
         if mode not in self.pipelines:
             raise ValueError(f"Pipeline for mode {mode} not found.")
         pipeline = self.pipelines[mode]
-        return pipeline.predict(signal)
+        prediction,confidence = pipeline.predict(data)
+        return self.map_prediction_result(prediction), confidence
+
+    def map_prediction_result(self,prediction) -> string:
+        if prediction == 1:
+            return "Normal"
+        elif prediction == -1:
+            return "Anomalia"
+        else:
+            return "Ruido de piso"
