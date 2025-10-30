@@ -163,4 +163,4 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
       )}
     </div>
   );
-};
+};}
