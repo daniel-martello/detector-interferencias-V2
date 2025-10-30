@@ -29,7 +29,7 @@ export const WebSocketTab: React.FC = () => {
       const newItem: DataItem = {
         id: Math.random().toString(36).substr(2, 9),
         timestamp: new Date(msg.timestamp),
-        type: msg.prediction === "-1" ? "anomaly" : "normal",
+        type: msg.prediction,
         metadata: {
           sensor: msg.mode,
           center: msg.center,

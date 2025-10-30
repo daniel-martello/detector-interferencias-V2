@@ -26,13 +26,26 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
   };
 
   const getTypeColor = (type: string) => {
-    return type === "anomaly"
-      ? "bg-red-100 text-red-800 border-red-200"
-      : "bg-green-100 text-green-800 border-green-200";
-  };
+    switch (type) {
+    case "Anomalia":
+      return "bg-red-100 text-red-800 border-red-200"; // 🔴 Anomalía
+    case "Ruido de piso":
+      return "bg-yellow-100 text-yellow-800 border-yellow-200"; // 🟡 Piso de ruido
+    case "Normal":
+    default:
+      return "bg-green-100 text-green-800 border-green-200"; // 🟢 Normal
+  }
 
   const getTypeIcon = (type: string) => {
-    return type === "anomaly" ? "⚠️" : "✅";
+     switch (type) {
+    case "Anomalia":
+      return "⚠️"; // Anomalía
+    case "Ruido de piso":
+      return "📉"; // Piso de ruido
+    case "Normal":
+    default:
+      return "✅"; // Normal
+  }
   };
 
   return (

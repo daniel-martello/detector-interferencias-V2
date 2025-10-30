@@ -11,7 +11,8 @@ class BellShapeRule(Rule):
         self.left = left
         self.right = right
 
-    def apply(self, signal) -> int:
+    def apply(self, data) -> int:
+        signal = np.array(data["powers"])
         left = signal[self.left - 5:self.left+5]
         center = signal[self.center - 5:self.center + 5]
         right = signal[self.right - 5:self.right + 5]
@@ -31,7 +32,8 @@ class SpuriousRule(Rule):
         self.comparison_region = comparison_region
         self.region = region
 
-    def apply(self, signal) -> int:
+    def apply(self, data) -> int:
+        signal = np.array(data["powers"])
         signal_region = signal[self.region[0]:self.region[1]]
         comparison_point = np.max(signal[self.comparison_region[0]:self.comparison_region[1]])
         if np.max(signal_region) > comparison_point:
@@ -47,7 +49,8 @@ class PreTraiendModelRule(Rule):
         self.model = joblib.load(model_path)
         self.range = joblib.load(range_path)
 
-    def apply(self, signal: np.ndarray) -> int:
+    def apply(self, data) -> int:
+        signal = np.array(data["powers"])
         return self.model.predict(signal.reshape(1, -1))[0]
 
     def computeConfidence(self, signal, prediction) -> float:
@@ -62,3 +65,14 @@ class PreTraiendModelRule(Rule):
             conf_scaled = 1 - conf_scaled
 
         return round(conf_scaled * 100, 2)
+
+
+class NoiseThresholdRule(Rule):
+    def apply(self, data) -> int:
+        noise_threshold = data["noise_threshold"]
+        signal = np.array(data["powers"])
+        if np.max(signal) < noise_threshold:
+            return 0
+
+    def computeConfidence(self, signal, prediction) -> float:
+        return 100

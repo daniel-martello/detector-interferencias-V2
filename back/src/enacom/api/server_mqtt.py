@@ -66,16 +66,15 @@ def on_message(client, userdata, msg, loop):
     data = json.loads(msg.payload.decode())
     print("Mensaje MQTT:", data["mode"], len(data["freqs"]), "puntos", data["freqs"][:3], "...", data["powers"][:3], "...")
 
-    arr = np.array(data["powers"])
-    pred, confidence = orchestrator.predict(data["mode"],arr)
+
+    pred, confidence = orchestrator.predict(data)
 
     png = handle_plot(data)
 
     if pred == -1:
         handle_upload_to_drive(confidence, data, png)
 
-    pred_string = str(pred)
-    asyncio.run_coroutine_threadsafe(main.broadcast(pred_string,data, png, confidence), state.loop)
+    asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence), state.loop)
 
 
 

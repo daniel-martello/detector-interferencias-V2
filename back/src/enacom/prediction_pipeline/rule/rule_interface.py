@@ -3,7 +3,7 @@ import numpy as np
 
 class Rule(ABC):
     @abstractmethod
-    def apply(self, signal: np.ndarray) -> int:
+    def apply(self, data) -> int:
         """
         Aplica la regla sobre la señal (eje Y).
         Retorna (passed, message, metrics) donde:
