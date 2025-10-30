@@ -71,7 +71,7 @@ def on_message(client, userdata, msg, loop):
 
     png = handle_plot(data)
 
-    if pred == -1:
+    if pred == "Anomalia":
         handle_upload_to_drive(confidence, data, png)
 
     asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence), state.loop)
