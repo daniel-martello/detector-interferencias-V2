@@ -1,12 +1,13 @@
 import string
 
-from back.src.enacom.prediction_pipeline.pipeline.pipelines_generator import get_fm_pipeline,get_sma_pipeline
+from back.src.enacom.prediction_pipeline.pipeline.pipelines_generator import get_fm_pipeline,get_sma_pipeline, get_fm_250_pipeline
 
 class PipelineOrchestrator:
     def __init__(self):
         self.pipelines = {
            "FM": get_fm_pipeline(),
-           "SMA": get_sma_pipeline()
+           "SMA": get_sma_pipeline(),
+           "FM_250_KHz": get_fm_250_pipeline()
         }
 
     def predict(self, data) -> (string,float):

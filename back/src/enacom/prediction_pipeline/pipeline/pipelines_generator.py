@@ -1,7 +1,4 @@
 from pathlib import Path
-
-from scipy.linalg.cython_lapack import slaed1
-
 from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
 from back.src.enacom.prediction_pipeline.rule.rules import BellShapeRule, SpuriousRule, PreTraiendModelRule, \
     NoiseThresholdRule
@@ -14,6 +11,8 @@ IF_MODEL_PATH = API_DIR / "fm_2.joblib"
 SMA_MODEL_PATH = API_DIR / "sma_2.joblib"
 FM_RANGE_PATH = API_DIR / "fm_score_range.pkl"
 SMA_RANGE_PATH = API_DIR / "sma_score_range.pkl"
+FM_250_MODEL_PATH = API_DIR / "FM_250.joblib"
+FM_250_RANGE_PATH = API_DIR / "FM_250_range.joblib"
 
 def get_fm_pipeline():
     bell = BellShapeRule(1, 822, 494, 1150),
@@ -31,5 +30,12 @@ def get_sma_pipeline():
     rules = [
         NoiseThresholdRule(),
         PreTraiendModelRule(model_path=SMA_MODEL_PATH, range_path=SMA_RANGE_PATH)
+    ]
+    return Pipeline(rules)
+
+def get_fm_250_pipeline():
+    rules = [
+        NoiseThresholdRule(),
+        PreTraiendModelRule(model_path=FM_250_MODEL_PATH, range_path=FM_250_RANGE_PATH)
     ]
     return Pipeline(rules)
