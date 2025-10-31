@@ -13,7 +13,7 @@ interface DeviceConfig {
   interval: number;
   referenceLevel: number;
   location: string;
-  mode: "SMA" | "FM";
+  mode: "SMA" | "FM" | "FM_250_KHz";
   selectedCenters: [string, number][];
 }
 
@@ -117,7 +117,10 @@ export const ConfigurationTab: React.FC = () => {
   };
 
   // Validate and add center helpers
-  const getCurrentRange = () => (config.mode === "FM" ? [88, 108] : [118, 137]);
+  const getCurrentRange = () =>
+    config.mode === "FM" || config.mode === "FM_250_KHz"
+      ? [88, 108]
+      : [118, 137];
 
   const tryAddCenter = () => {
     const normalized = centerInput.trim().replace(/,/g, ".");
@@ -151,7 +154,7 @@ export const ConfigurationTab: React.FC = () => {
     setThresholdInput("");
   };
 
-  const handleModeChange = (mode: "SMA" | "FM") => {
+  const handleModeChange = (mode: "SMA" | "FM" | "FM_250_KHz") => {
     setConfig((prev) => ({
       ...prev,
       mode,
@@ -502,12 +505,15 @@ export const ConfigurationTab: React.FC = () => {
               <select
                 value={config.mode}
                 onChange={(e) =>
-                  handleModeChange(e.target.value as "SMA" | "FM")
+                  handleModeChange(
+                    e.target.value as "SMA" | "FM" | "FM_250_KHz"
+                  )
                 }
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
-                <option value="FM">FM</option>
                 <option value="SMA">SMA</option>
+                <option value="FM">FM (500 kHz)</option>
+                <option value="FM_250_KHz">FM (250 kHz)</option>
               </select>
             </div>
 
