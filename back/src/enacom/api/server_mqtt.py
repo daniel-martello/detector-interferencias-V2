@@ -71,14 +71,14 @@ def on_message(client, userdata, msg, loop):
 
     png = handle_plot(data)
 
-    if pred == -1:
-        handle_upload_to_drive(confidence, data, png)
+    if pred != "Ruido de piso":
+        handle_upload_to_drive(confidence, data, png, pred)
 
     asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence), state.loop)
 
 
 
-def handle_upload_to_drive(confidence, data, png):
+def handle_upload_to_drive(confidence, data, png, pred):
     # Subir el PNG a Google Drive
     metadata = {
         "mode": data["mode"],
@@ -86,7 +86,7 @@ def handle_upload_to_drive(confidence, data, png):
         "confidence": confidence,
         "timestamp": datetime.datetime.utcnow().isoformat(),
     }
-    upload_to_drive(png, data["mode"], metadata)
+    upload_to_drive(png, data["mode"],pred, metadata)
 
 
 def handle_plot(data):
