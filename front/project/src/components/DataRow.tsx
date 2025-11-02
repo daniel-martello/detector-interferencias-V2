@@ -5,9 +5,10 @@ import { DataItem } from "../types";
 interface DataRowProps {
   item: DataItem;
   isNew?: boolean;
+  hideConfidence?: boolean; // Para ocultar confianza y calidad en historiales
 }
 
-export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
+export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfidence = false }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const formatTime = (date: Date) => {
@@ -20,33 +21,38 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
   };
 
   const getTypeColor = (type: string) => {
-    switch (type) {
-      case "Anomalia":
-        return "bg-red-100 text-red-800 border-red-200"; // 🔴 Anomalía
-      case "Piso de ruido":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200"; // 🟡 Piso de ruido
-      case "Normal":
-      default:
-        return "bg-green-100 text-green-800 border-green-200"; // 🟢 Normal
+    // Manejar tanto "anomaly" como "Anomalia"
+    const normalizedType = type.toLowerCase();
+    if (normalizedType === "anomalia" || normalizedType === "anomaly") {
+      return "bg-red-100 text-red-800 border-red-200"; // 🔴 Anomalía
     }
+    if (normalizedType === "piso de ruido") {
+      return "bg-yellow-100 text-yellow-800 border-yellow-200"; // 🟡 Piso de ruido
+    }
+    return "bg-green-100 text-green-800 border-green-200"; // 🟢 Normal
   };
 
   const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "Anomalia":
-        return "⚠️"; // Anomalía
-      case "Piso de ruido":
-        return "📉"; // Piso de ruido
-      case "Normal":
-      default:
-        return "✅"; // Normal
+    // Manejar tanto "anomaly" como "Anomalia"
+    const normalizedType = type.toLowerCase();
+    if (normalizedType === "anomalia" || normalizedType === "anomaly") {
+      return "⚠️"; // Anomalía
     }
+    if (normalizedType === "piso de ruido") {
+      return "📉"; // Piso de ruido
+    }
+    return "✅"; // Normal
   };
 
+  // Determinar si es anomalía para aplicar estilo rojo
+  const isAnomaly = item.type === 'anomaly' || item.type === 'Anomalia';
+  
   return (
     <div
       className={`bg-white rounded-lg border transition-all duration-300 hover:shadow-md ${
         isNew ? "ring-2 ring-blue-400 animate-pulse" : ""
+      } ${
+        isAnomaly ? "border-red-300 bg-red-50" : ""
       }`}
     >
       <div
@@ -68,7 +74,7 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
                 item.type
               )}`}
             >
-              {getTypeIcon(item.type)} {item.type.toUpperCase()}
+              {getTypeIcon(item.type)} {(item.type === 'anomaly' ? 'ANOMALIA' : item.type.toUpperCase())}
             </span>
 
             <div className="flex items-center text-gray-600 text-sm">
@@ -81,9 +87,11 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
             <div className="text-sm font-medium text-gray-900">
               {item.metadata.sensor}
             </div>
-            <div className="text-xs text-gray-500">
-              Confianza: {Math.round(item.metadata.confidence)}%
-            </div>
+            {!hideConfidence && (
+              <div className="text-xs text-gray-500">
+                Confianza: {Math.round(item.metadata.confidence)}%
+              </div>
+            )}
           </div>
         </div>
 
@@ -128,24 +136,26 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
                   <span>{item.timestamp.toLocaleString()}</span>
                 </div>
 
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Calidad de datos:</span>
-                  <span
-                    className={`font-medium ${
-                      item.metadata.confidence > 80
-                        ? "text-green-600"
+                {!hideConfidence && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Calidad de datos:</span>
+                    <span
+                      className={`font-medium ${
+                        item.metadata.confidence > 80
+                          ? "text-green-600"
+                          : item.metadata.confidence > 60
+                          ? "text-yellow-600"
+                          : "text-red-600"
+                      }`}
+                    >
+                      {item.metadata.confidence > 80
+                        ? "Excelente"
                         : item.metadata.confidence > 60
-                        ? "text-yellow-600"
-                        : "text-red-600"
-                    }`}
-                  >
-                    {item.metadata.confidence > 80
-                      ? "Excelente"
-                      : item.metadata.confidence > 60
-                      ? "Buena"
-                      : "Baja"}
-                  </span>
-                </div>
+                        ? "Buena"
+                        : "Baja"}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

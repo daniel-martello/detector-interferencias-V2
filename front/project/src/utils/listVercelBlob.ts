@@ -96,8 +96,10 @@ export function blobToDataItem(blob: BlobFile, type: 'normal' | 'anomaly'): {
   const sensorMatch = fileName.match(/(FM|SMA)[_\s]?\d*/i);
   const sensor = sensorMatch ? sensorMatch[0] : 'Unknown';
 
-  // Extraer center si está en el nombre
-  const centerMatch = fileName.match(/center[_-]?(\d+)/i) || fileName.match(/(\d+\.?\d*)\s*(?:MHz|Mhz)/i);
+  // Extraer center del nombre del archivo
+  // Formato: FM_250_KHz_sweep_102.3_20251102_195337.png
+  // El centro es el número que viene después de "sweep_"
+  const centerMatch = fileName.match(/sweep[_-](\d+\.?\d*)/i);
   const center = centerMatch ? parseFloat(centerMatch[1]) : 0;
 
   return {

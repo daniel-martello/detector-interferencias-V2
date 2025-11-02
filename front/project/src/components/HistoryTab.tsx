@@ -150,7 +150,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
         <>
           <div className="space-y-4">
             {filteredData.map((item) => (
-              <DataRow key={item.id} item={item} />
+              <DataRow key={item.id} item={item} hideConfidence={true} />
             ))}
           </div>
 
