@@ -55,7 +55,17 @@ def get_or_create_folder(service, name, parent_id=None):
     print(f"📁 Carpeta creada: {name} ({folder['id']})")
     return folder["id"]
 
-def upload_to_drive(file_path, mode, pred, metadata=None):
+def upload_to_drive(file_path, mode, pred, metadata=None, file_type="imagenes"):
+    """
+    Sube un archivo a Google Drive con la estructura: Anomalia/Normal -> imagenes/txt -> fecha -> modo
+    
+    Args:
+        file_path: Ruta del archivo a subir
+        mode: Modo del sweep (FM, SMA, etc.)
+        pred: Predicción ("Anomalia" o "Normal")
+        metadata: Metadatos adicionales para el archivo
+        file_type: Tipo de archivo ("imagenes" o "txt")
+    """
     drive_service = get_drive_service()
 
     file_path = STATIC_LIVE_DIR / file_path if not Path(file_path).is_absolute() else Path(file_path)
@@ -65,12 +75,21 @@ def upload_to_drive(file_path, mode, pred, metadata=None):
     file_name = file_path.name
     ts = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
     drive_name = f"{ts}_{file_name}"
+    
+    # Estructura: Anomalia/Normal -> imagenes/txt -> fecha -> modo
     if pred == "Anomalia":
         pred_folder_id = get_or_create_folder(drive_service, "Anomalia", FOLDER_ID)
     else:
         pred_folder_id = get_or_create_folder(drive_service, "Normal", FOLDER_ID)
+    
+    # Crear carpeta imagenes o txt dentro de Anomalia/Normal
+    file_type_folder_id = get_or_create_folder(drive_service, file_type, pred_folder_id)
+    
+    # Crear carpeta de fecha dentro de imagenes/txt
     today_str = datetime.datetime.utcnow().strftime("%Y-%m-%d")
-    date_folder_id = get_or_create_folder(drive_service, today_str, pred_folder_id)
+    date_folder_id = get_or_create_folder(drive_service, today_str, file_type_folder_id)
+    
+    # Crear carpeta de modo dentro de fecha
     mode_folder_id = get_or_create_folder(drive_service, mode, date_folder_id)
 
     description = json.dumps(metadata, indent=2) if metadata else None
@@ -81,7 +100,7 @@ def upload_to_drive(file_path, mode, pred, metadata=None):
     }
 
     media = MediaFileUpload(str(file_path), resumable=True)
-    print(f"📤 Subiendo {file_path.name} a Google Drive en {today_str}/{mode}...")
+    print(f"📤 Subiendo {file_path.name} a Google Drive: {pred}/{file_type}/{today_str}/{mode}...")
     uploaded = drive_service.files().create(
         body=file_metadata,
         media_body=media,

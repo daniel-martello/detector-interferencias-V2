@@ -79,20 +79,49 @@ def on_message(client, userdata, msg, loop):
 
 
 def handle_upload_to_drive(confidence, data, png, pred):
-    # Subir el PNG a Google Drive
+    # Preparar metadatos
     metadata = {
         "mode": data["mode"],
         "center": data.get("center"),
         "confidence": confidence,
         "timestamp": datetime.datetime.utcnow().isoformat(),
     }
-    upload_to_drive(png, data["mode"],pred, metadata)
+    
+    # Subir la imagen PNG a Google Drive
+    upload_to_drive(png, data["mode"], pred, metadata, file_type="imagenes")
+    
+    # Guardar y subir el archivo TXT
+    txt_file = save_txt_file(data, png)
+    if txt_file:
+        upload_to_drive(txt_file, data["mode"], pred, metadata, file_type="txt")
 
 
 def handle_plot(data):
     sweep = get_sweep_from_json(data)
     png = plotter.generate_with_matplotlib(sweep, data["center"], output_dir="back/src/enacom/api/static/live")
     return png
+
+def save_txt_file(data, png_path):
+    """
+    Guarda los datos del espectro en un archivo TXT con formato: frecuencia potencia
+    Retorna el nombre del archivo guardado o None si hay error
+    """
+    try:
+        # Generar nombre del archivo TXT basado en el PNG
+        png_file = Path(png_path)
+        txt_filename = png_file.stem + ".txt"
+        txt_path = STATIC_LIVE_DIR / txt_filename
+        
+        # Escribir los datos en formato: frecuencia potencia
+        with open(txt_path, 'w') as f:
+            for freq, power in zip(data["freqs"], data["powers"]):
+                f.write(f"{freq} {power}\n")
+        
+        print(f"💾 Archivo TXT guardado: {txt_filename}")
+        return txt_filename
+    except Exception as e:
+        print(f"❌ Error guardando archivo TXT: {e}")
+        return None
 
 
 def handle_sensor_connection_or_disconnection(msg):
