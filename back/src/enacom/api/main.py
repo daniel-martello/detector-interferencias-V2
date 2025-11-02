@@ -1,7 +1,7 @@
 import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 import asyncio
 import os
@@ -10,8 +10,13 @@ from pathlib import Path
 from starlette.middleware.cors import CORSMiddleware
 import json
 from math import exp
+import requests
+from typing import Optional
 
 from back.src.enacom.api import server_mqtt
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # cargar modelo entrenado al inicio
 
@@ -234,3 +239,109 @@ def list_all_plots():
 def list_sensors():
     """Obtener lista de todos los sensores conectados"""
     return state.sensors
+
+@app.get("/api/vercel-blob/list")
+async def list_vercel_blob_files(
+    prefix: str = Query(..., description="Prefijo para filtrar archivos (ej: 'Anomalia/', 'Normal/')"),
+    limit: int = Query(100, description="Cantidad máxima de archivos a retornar"),
+    cursor: Optional[str] = Query(None, description="Cursor para paginación")
+):
+    """
+    Endpoint para listar archivos de Vercel Blob Storage.
+    El token está seguro en el servidor, no se expone al cliente.
+    """
+    blob_token = os.getenv("SWEEPS_READ_WRITE_TOKEN")
+    
+    if not blob_token:
+        raise HTTPException(
+            status_code=500,
+            detail="Vercel Blob token no configurado (SWEEPS_READ_WRITE_TOKEN)"
+        )
+    
+    try:
+        # URL de la API de Vercel Blob para listar archivos
+        # La API de Vercel Blob usa el formato: https://{account}.r2.cloudflarestorage.com
+        # Pero también se puede usar la API REST de Vercel directamente
+        # Intentamos con la API REST de Vercel Blob
+        api_url = "https://vercel.com/api/storage/blob/list"
+        
+        # Preparar body en formato JSON para POST (algunas APIs de Vercel usan POST)
+        # O parámetros para GET
+        payload = {
+            "prefix": prefix,
+            "limit": limit,
+        }
+        
+        if cursor:
+            payload["cursor"] = cursor
+        
+        headers = {
+            "Authorization": f"Bearer {blob_token}",
+            "Content-Type": "application/json",
+        }
+        
+        # Intentar primero con GET
+        response = requests.get(
+            api_url, 
+            params=payload if not cursor else {**payload, "cursor": cursor}, 
+            headers=headers, 
+            timeout=30
+        )
+        
+        # Si GET falla, intentar con POST
+        if response.status_code in [404, 405]:
+            response = requests.post(
+                api_url,
+                json=payload,
+                headers=headers,
+                timeout=30
+            )
+        
+        if response.status_code == 401:
+            raise HTTPException(
+                status_code=401,
+                detail="Token de Vercel Blob inválido o sin permisos"
+            )
+        
+        if response.status_code == 404:
+            # Si no hay archivos, retornar lista vacía
+            return {
+                "blobs": [],
+                "cursor": None,
+                "hasMore": False
+            }
+        
+        response.raise_for_status()
+        data = response.json()
+        
+        # Transformar la respuesta para que sea consistente
+        blobs = []
+        for blob in data.get("blobs", []):
+            blobs.append({
+                "pathname": blob.get("pathname", ""),
+                "size": blob.get("size", 0),
+                "uploadedAt": blob.get("uploadedAt", ""),
+                "url": blob.get("url", "")
+            })
+        
+        return {
+            "blobs": blobs,
+            "cursor": data.get("cursor"),
+            "hasMore": bool(data.get("cursor") and len(blobs) == limit)
+        }
+        
+    except requests.exceptions.RequestException as e:
+        print(f"Error conectando a Vercel Blob API: {e}")
+        if hasattr(e, 'response') and e.response is not None:
+            print(f"Response status: {e.response.status_code}")
+            print(f"Response text: {e.response.text}")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Error conectando a Vercel Blob: {str(e)}"
+        )
+    except Exception as e:
+        print(f"Error inesperado listando archivos de Vercel Blob: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error interno: {str(e)}"
+        )

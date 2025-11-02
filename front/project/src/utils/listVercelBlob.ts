@@ -1,7 +1,6 @@
-import { list } from '@vercel/blob';
-
 /**
  * Utilidades para listar archivos desde Vercel Blob Storage
+ * A través del backend para evitar problemas de CORS
  */
 
 export interface BlobFile {
@@ -19,6 +18,7 @@ export interface ListBlobResult {
 
 /**
  * Lista archivos de Vercel Blob Storage con paginado
+ * Usa el endpoint del backend para evitar problemas de CORS
  * 
  * @param prefix Prefijo para filtrar archivos (ej: "Anomalia/", "Normal/")
  * @param limit Cantidad de archivos a retornar
@@ -30,29 +30,32 @@ export async function listVercelBlobFiles(
   limit: number = 100,
   cursor?: string
 ): Promise<ListBlobResult> {
-  const blobToken = import.meta.env.VITE_SWEEPS_READ_WRITE_TOKEN;
-
-  if (!blobToken) {
-    throw new Error('Vercel Blob token no configurado: VITE_SWEEPS_READ_WRITE_TOKEN');
-  }
-
   try {
-    const result = await list({
+    const params = new URLSearchParams({
       prefix,
-      limit,
-      cursor,
-      token: blobToken,
+      limit: limit.toString(),
     });
+    
+    if (cursor) {
+      params.append('cursor', cursor);
+    }
 
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const response = await fetch(
+      `${apiUrl}/api/vercel-blob/list?${params.toString()}`
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Error listando archivos: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    
     return {
-      blobs: result.blobs.map(blob => ({
-        pathname: blob.pathname,
-        size: blob.size,
-        uploadedAt: blob.uploadedAt,
-        url: blob.url,
-      })),
-      cursor: result.cursor,
-      hasMore: !!result.cursor && result.blobs.length === limit,
+      blobs: data.blobs || [],
+      cursor: data.cursor || undefined,
+      hasMore: data.hasMore || false,
     };
   } catch (error) {
     console.error('Error listando archivos de Vercel Blob:', error);
