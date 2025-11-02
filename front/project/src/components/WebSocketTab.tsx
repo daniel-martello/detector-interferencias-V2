@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Wifi, WifiOff } from "lucide-react";
 import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
+import { uploadImageToVercel } from "../utils/uploadToVercel";
 
 export const WebSocketTab: React.FC = () => {
   const [data, setData] = useState<DataItem[]>([]);
@@ -21,10 +22,20 @@ export const WebSocketTab: React.FC = () => {
     ws.onclose = () => setIsConnected(false);
     ws.onerror = () => setIsConnected(false);
 
-    ws.onmessage = (event) => {
+    ws.onmessage = async (event) => {
       const msg = JSON.parse(event.data);
       console.log(msg);
 
+      // Construir URL de la imagen desde la referencia
+      const imageUrl = `${import.meta.env.VITE_API_URL}/static/live/${msg.png
+        .split("/")
+        .pop()}`;
+
+      // Subir imagen a Vercel Blob antes de mostrarla
+      // Esto se hace de forma asíncrona y no bloquea la UI
+      uploadImageToVercel(imageUrl, msg.prediction).catch((error) => {
+        console.error("Error en background al subir a Vercel:", error);
+      });
 
       const newItem: DataItem = {
         id: Math.random().toString(36).substr(2, 9),
@@ -34,6 +45,7 @@ export const WebSocketTab: React.FC = () => {
           sensor: msg.mode,
           center: msg.center,
           pressure: 0,
+          location: '',
           // Normalizar por si llega en 0-1 o ya en 0-100
           confidence: (() => {
             const c = Number(msg.confidence);
@@ -42,9 +54,7 @@ export const WebSocketTab: React.FC = () => {
             return Math.min(100, Math.max(0, Math.round(pct)));
           })(),
         },
-        imageUrl: `${import.meta.env.VITE_API_URL}/static/live/${msg.png
-          .split("/")
-          .pop()}`,
+        imageUrl: imageUrl,
         description: "Datos del sensor en vivo",
       };
 
