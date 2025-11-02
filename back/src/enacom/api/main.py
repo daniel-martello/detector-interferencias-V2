@@ -261,7 +261,7 @@ async def list_vercel_blob_files(
     try:
         # URL de la API de Vercel Blob para listar archivos
         # La API de Vercel v2 para Blob Storage
-        api_url = "https://vercel.com/api/v2/storage/blob/list"
+        api_url = "https://eb9olftcclgofpye.public.blob.vercel-storage.com"
         
         # Preparar parámetros para la petición
         params = {
