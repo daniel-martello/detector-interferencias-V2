@@ -44,15 +44,10 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfi
     return "✅"; // Normal
   };
 
-  // Determinar si es anomalía para aplicar estilo rojo
-  const isAnomaly = item.type === 'anomaly' || item.type === 'Anomalia';
-  
   return (
     <div
       className={`bg-white rounded-lg border transition-all duration-300 hover:shadow-md ${
         isNew ? "ring-2 ring-blue-400 animate-pulse" : ""
-      } ${
-        isAnomaly ? "border-red-300 bg-red-50" : ""
       }`}
     >
       <div
