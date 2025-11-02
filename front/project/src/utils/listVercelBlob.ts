@@ -1,0 +1,166 @@
+import { list } from '@vercel/blob';
+
+/**
+ * Utilidades para listar archivos desde Vercel Blob Storage
+ */
+
+export interface BlobFile {
+  pathname: string;
+  size: number;
+  uploadedAt: string;
+  url: string;
+}
+
+export interface ListBlobResult {
+  blobs: BlobFile[];
+  cursor?: string;
+  hasMore: boolean;
+}
+
+/**
+ * Lista archivos de Vercel Blob Storage con paginado
+ * 
+ * @param prefix Prefijo para filtrar archivos (ej: "Anomalia/", "Normal/")
+ * @param limit Cantidad de archivos a retornar
+ * @param cursor Cursor para paginación
+ * @returns Lista de archivos con información de paginación
+ */
+export async function listVercelBlobFiles(
+  prefix: string,
+  limit: number = 100,
+  cursor?: string
+): Promise<ListBlobResult> {
+  const blobToken = import.meta.env.VITE_SWEEPS_READ_WRITE_TOKEN;
+
+  if (!blobToken) {
+    throw new Error('Vercel Blob token no configurado: VITE_SWEEPS_READ_WRITE_TOKEN');
+  }
+
+  try {
+    const result = await list({
+      prefix,
+      limit,
+      cursor,
+      token: blobToken,
+    });
+
+    return {
+      blobs: result.blobs.map(blob => ({
+        pathname: blob.pathname,
+        size: blob.size,
+        uploadedAt: blob.uploadedAt,
+        url: blob.url,
+      })),
+      cursor: result.cursor,
+      hasMore: !!result.cursor && result.blobs.length === limit,
+    };
+  } catch (error) {
+    console.error('Error listando archivos de Vercel Blob:', error);
+    throw error;
+  }
+}
+
+/**
+ * Convierte un archivo de Vercel Blob a un DataItem
+ */
+export function blobToDataItem(blob: BlobFile, type: 'normal' | 'anomaly'): {
+  id: string;
+  timestamp: Date;
+  type: 'normal' | 'anomaly';
+  metadata: {
+    sensor: string;
+    center: number;
+    pressure: number;
+    location: string;
+    confidence: number;
+  };
+  imageUrl: string;
+  description: string;
+} {
+  // Extraer información del pathname: tipo/fecha/nombre_archivo
+  const pathParts = blob.pathname.split('/');
+  const fileName = pathParts[pathParts.length - 1];
+  const dateStr = pathParts.length > 1 ? pathParts[pathParts.length - 2] : '';
+  
+  // Intentar extraer timestamp del nombre del archivo
+  // Formato esperado: YYYYMMDDTHHMMSSZ_nombre.png
+  const timestampMatch = fileName.match(/(\d{8}T\d{6}Z)/);
+  const timestamp = timestampMatch 
+    ? parseTimestamp(timestampMatch[1])
+    : new Date(blob.uploadedAt);
+
+  // Extraer modo del nombre del archivo o usar por defecto
+  const sensorMatch = fileName.match(/(FM|SMA)[_\s]?\d*/i);
+  const sensor = sensorMatch ? sensorMatch[0] : 'Unknown';
+
+  // Extraer center si está en el nombre
+  const centerMatch = fileName.match(/center[_-]?(\d+)/i) || fileName.match(/(\d+\.?\d*)\s*(?:MHz|Mhz)/i);
+  const center = centerMatch ? parseFloat(centerMatch[1]) : 0;
+
+  return {
+    id: blob.pathname.replace(/\//g, '_'),
+    timestamp,
+    type,
+    metadata: {
+      sensor,
+      center,
+      pressure: 0,
+      location: dateStr || 'Unknown',
+      confidence: 85, // Valor por defecto
+    },
+    imageUrl: blob.url,
+    description: `Archivo: ${fileName}`,
+  };
+}
+
+/**
+ * Parsea un timestamp del formato YYYYMMDDTHHMMSSZ
+ */
+function parseTimestamp(timestamp: string): Date {
+  // Formato: 20250115T143022Z
+  const year = parseInt(timestamp.substring(0, 4));
+  const month = parseInt(timestamp.substring(4, 6)) - 1; // Meses son 0-indexed
+  const day = parseInt(timestamp.substring(6, 8));
+  const hour = parseInt(timestamp.substring(9, 11));
+  const minute = parseInt(timestamp.substring(11, 13));
+  const second = parseInt(timestamp.substring(13, 15));
+  
+  return new Date(Date.UTC(year, month, day, hour, minute, second));
+}
+
+/**
+ * Lista todos los archivos de un tipo con paginado usando cursor
+ */
+export async function listBlobFilesPaginated(
+  tipo: 'Anomalia' | 'Normal' | 'Piso de ruido',
+  cursor?: string,
+  pageSize: number = 20
+): Promise<{
+  items: ReturnType<typeof blobToDataItem>[];
+  cursor?: string;
+  hasMore: boolean;
+}> {
+  const prefix = `${tipo}/`;
+  
+  try {
+    const result = await listVercelBlobFiles(prefix, pageSize, cursor);
+    
+    // Convertir a DataItems
+    const dataType: 'normal' | 'anomaly' = tipo === 'Anomalia' ? 'anomaly' : 'normal';
+    const items = result.blobs
+      .map(blob => blobToDataItem(blob, dataType))
+      .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()); // Más recientes primero
+    
+    return {
+      items,
+      cursor: result.cursor,
+      hasMore: result.hasMore,
+    };
+  } catch (error) {
+    console.error('Error listando archivos:', error);
+    return {
+      items: [],
+      hasMore: false,
+    };
+  }
+}

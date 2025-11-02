@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Search, Filter, Calendar, AlertCircle } from "lucide-react";
+import { Search, Filter, Calendar, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
+import { listBlobFilesPaginated, blobToDataItem } from "../utils/listVercelBlob";
 
 interface HistoryTabProps {
   type: "normal" | "anomaly";
@@ -12,61 +13,48 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [cursorHistory, setCursorHistory] = useState<string[]>([]); // Stack para navegar hacia atrás
+  const pageSize = 20;
 
-  // Fetch data_classes from API
+  // Fetch data from Vercel Blob
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       setError(null);
 
       try {
-        const endpoint =
-          type === "normal"
-            ? `${import.meta.env.VITE_API_URL}/history/plots`
-            : `${import.meta.env.VITE_API_URL}/history/anomalies`;
+        // Mapear el tipo a la estructura de Vercel Blob
+        const blobType: 'Anomalia' | 'Normal' | 'Piso de ruido' = 
+          type === "anomaly" ? "Anomalia" : "Normal";
 
-        const response = await fetch(endpoint);
+        const result = await listBlobFilesPaginated(blobType, cursor, pageSize);
 
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const apiData = await response.json();
-
-        // Transform API data_classes to match our DataItem interface
-        const transformedData: DataItem[] = apiData.map((item: any) => ({
-          id: Math.random().toString(36).substr(2, 9),
-          timestamp: new Date(item.timestamp),
-          type: item.mode,
-          metadata: {
-            sensor: "Unknown Sensor",
-            center: 0,
-            pressure: 0,
-            location: "Unknown Location",
-            confidence: 0.5,
-          },
-          imageUrl: `${import.meta.env.VITE_API_URL}/${item.file.replaceAll(
-            "\\",
-            "/"
-          )}`,
-          description: "",
-        }));
-
-        // Sort by timestamp (newest first)
-        transformedData.sort(
-          (a, b) => b.timestamp.getTime() - a.timestamp.getTime()
-        );
+        // Transform blob data to DataItem
+        const transformedData: DataItem[] = result.items;
 
         setData(transformedData);
+        // El cursor del resultado es para la siguiente página
+        setCursor(result.cursor);
+        setHasMore(result.hasMore);
       } catch (err) {
-        console.error("Error fetching data_classes:", err);
-        setError(err instanceof Error ? err.message : "Error al obtener datos");
+        console.error("Error fetching data from Vercel Blob:", err);
+        setError(err instanceof Error ? err.message : "Error al obtener datos desde Vercel Blob");
       }
 
       setLoading(false);
     };
 
     fetchData();
+  }, [type, cursor]);
+
+  // Reset cuando cambia el tipo
+  useEffect(() => {
+    setCursor(undefined);
+    setCursorHistory([]);
+    setPage(1);
   }, [type]);
 
   const filteredData = data.filter(
@@ -117,7 +105,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-600">
-          Mostrando {filteredData.length} de {data.length} registros
+          Mostrando {filteredData.length} de {data.length} registros en esta página
         </p>
 
         <div
@@ -159,11 +147,95 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {filteredData.map((item) => (
-            <DataRow key={item.id} item={item} />
-          ))}
-        </div>
+        <>
+          <div className="space-y-4">
+            {filteredData.map((item) => (
+              <DataRow key={item.id} item={item} />
+            ))}
+          </div>
+
+          {/* Paginación */}
+          {filteredData.length > 0 && (
+            <div className="flex items-center justify-between mt-6 pt-6 border-t">
+              <button
+                onClick={async () => {
+                  if (page > 1 && !loading) {
+                    setLoading(true);
+                    try {
+                      let prevCursor: string | undefined = undefined;
+                      let newCursorHistory: string[] = [];
+                      
+                      if (cursorHistory.length > 0) {
+                        // Volver al cursor anterior
+                        newCursorHistory = [...cursorHistory];
+                        newCursorHistory.pop(); // Remover el último cursor
+                        prevCursor = newCursorHistory.length > 0 
+                          ? newCursorHistory[newCursorHistory.length - 1] 
+                          : undefined;
+                        setCursorHistory(newCursorHistory);
+                      }
+                      
+                      // Cargar la página anterior
+                      const blobType: 'Anomalia' | 'Normal' | 'Piso de ruido' = 
+                        type === "anomaly" ? "Anomalia" : "Normal";
+                      const result = await listBlobFilesPaginated(blobType, prevCursor, pageSize);
+                      
+                      setData(result.items);
+                      setCursor(result.cursor);
+                      setHasMore(result.hasMore);
+                      setPage(page - 1);
+                    } catch (err) {
+                      console.error("Error cargando página anterior:", err);
+                      setError(err instanceof Error ? err.message : "Error al cargar página anterior");
+                    }
+                    setLoading(false);
+                  }
+                }}
+                disabled={page === 1 || loading}
+                className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Anterior</span>
+              </button>
+
+              <div className="text-sm text-gray-600">
+                Página {page}
+                {hasMore && <span className="ml-2 text-gray-400">· Más disponible</span>}
+              </div>
+
+              <button
+                onClick={async () => {
+                  if (hasMore && cursor && !loading) {
+                    setLoading(true);
+                    try {
+                      // Guardar el cursor actual en el historial
+                      setCursorHistory([...cursorHistory, cursor]);
+                      
+                      // Cargar la siguiente página usando el cursor actual
+                      const blobType: 'Anomalia' | 'Normal' | 'Piso de ruido' = 
+                        type === "anomaly" ? "Anomalia" : "Normal";
+                      const result = await listBlobFilesPaginated(blobType, cursor, pageSize);
+                      
+                      setData(result.items);
+                      setCursor(result.cursor);
+                      setHasMore(result.hasMore);
+                      setPage(page + 1);
+                    } catch (err) {
+                      console.error("Error cargando siguiente página:", err);
+                      setError(err instanceof Error ? err.message : "Error al cargar siguiente página");
+                    }
+                    setLoading(false);
+                  }
+                }}
+                disabled={!hasMore || loading || !cursor}
+                className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span>Siguiente</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
