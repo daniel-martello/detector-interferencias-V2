@@ -1,7 +1,7 @@
 from pathlib import Path
 from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
 from back.src.enacom.prediction_pipeline.rule.rules import BellShapeRule, SpuriousRule, PreTraiendModelRule, \
-    NoiseThresholdRule
+    NoiseThresholdRule, PeakRule
 
 API_DIR = Path(__file__).resolve().parent
 STATIC_LIVE_DIR = API_DIR / "static" / "live"
@@ -20,6 +20,7 @@ def get_fm_pipeline():
     s2 = SpuriousRule([820, 824], [1148, 1152]),
     rules = [
         NoiseThresholdRule(),
+        PeakRule(),
         PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH)
     ]
     return Pipeline(rules)
@@ -29,6 +30,7 @@ def get_sma_pipeline():
     s2 = SpuriousRule([1050, 1052], [1576, 2100]),
     rules = [
         NoiseThresholdRule(),
+        PeakRule(),
         PreTraiendModelRule(model_path=SMA_MODEL_PATH, range_path=SMA_RANGE_PATH)
     ]
     return Pipeline(rules)
