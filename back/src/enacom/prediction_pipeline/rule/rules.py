@@ -1,5 +1,4 @@
 import joblib
-from scipy.ndimage import uniform_filter1d
 
 from back.src.enacom.prediction_pipeline.rule.rule_interface import Rule
 import numpy as np
@@ -90,18 +89,19 @@ class PeakRule(Rule):
         es mayor que threshold_factor * promedio local.
         """
         if len(signal) < self.window_size:
-            return 1  # no hay suficiente información, lo consideramos normal
+            return 1  # normal si hay pocos datos
 
-        # media local suavizada
-        local_mean = uniform_filter1d(signal, size=self.window_size, mode='reflect')
+        half = self.window_size // 2
+        peaks_detected = False
 
-        # detección de picos (supera el umbral relativo)
-        peaks_mask = signal > self.threshold_factor * local_mean
+        for i in range(half, len(signal) - half):
+            neighbors = np.concatenate([signal[i - half:i], signal[i + 1:i + half + 1]])
+            local_mean = np.mean(neighbors)
+            if signal[i] > self.threshold_factor * local_mean:
+                peaks_detected = True
+                break
 
-        # si hay algún pico significativo → anomalía
-        if np.any(peaks_mask):
-            return -1
-        return 1
+        return -1 if peaks_detected else 1
 
     def computeConfidence(self, signal, prediction) -> float:
         return 100
