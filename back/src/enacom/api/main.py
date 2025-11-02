@@ -18,6 +18,21 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Intentar importar el SDK oficial de Vercel
+try:
+    from vercel import blob as vercel_blob
+    VERCEL_SDK_AVAILABLE = True
+except ImportError:
+    try:
+        from vercel.blob import BlobClient
+        VERCEL_SDK_AVAILABLE = True
+        vercel_blob = None
+    except ImportError:
+        VERCEL_SDK_AVAILABLE = False
+        BlobClient = None
+        vercel_blob = None
+        print("⚠️ SDK de Vercel no disponible. Instala con: pip install vercel")
+
 # cargar modelo entrenado al inicio
 
 
@@ -259,118 +274,166 @@ async def list_vercel_blob_files(
         )
     
     try:
-        # URL de la API de Vercel Blob para listar archivos
-        # La API de Vercel v2 para Blob Storage
-        api_url = "https://eb9olftcclgofpye.public.blob.vercel-storage.com"
-        
-        # Preparar parámetros para la petición
-        params = {
-            "prefix": prefix,
-            "limit": limit,
-        }
-        
-        if cursor:
-            params["cursor"] = cursor
-        
-        headers = {
-            "Authorization": f"Bearer {blob_token}",
-            "Content-Type": "application/json",
-        }
-        
-        print(f"🔍 Consultando Vercel Blob API: {api_url}")
-        print(f"📋 Parámetros: prefix={prefix}, limit={limit}, cursor={cursor}")
-        
-        # Intentar primero con GET usando parámetros query
-        response = requests.get(
-            api_url,
-            params=params,
-            headers=headers,
-            timeout=30
-        )
-        
-        print(f"📡 Response status: {response.status_code}")
-        
-        # Si GET falla con 405 (Method Not Allowed), intentar con POST
-        if response.status_code == 405:
-            print("⚠️ GET no permitido, intentando con POST...")
-            response = requests.post(
-                api_url,
-                json=params,
-                headers=headers,
-                timeout=30
-            )
-            print(f"📡 POST Response status: {response.status_code}")
-        
-        if response.status_code == 401:
-            print("❌ Error 401: Token inválido")
+        if not VERCEL_SDK_AVAILABLE:
             raise HTTPException(
-                status_code=401,
-                detail="Token de Vercel Blob inválido o sin permisos"
+                status_code=500,
+                detail="SDK de Vercel no disponible. Instala con: pip install vercel"
             )
         
-        # Log de la respuesta para debugging
+        print(f"🔍 Listando archivos de Vercel Blob con prefijo: {prefix}")
+        print(f"📋 Parámetros: limit={limit}, cursor={cursor if cursor else 'None'}")
+        
+        # Usar el SDK oficial de Vercel para listar archivos
+        # Configurar el token en la variable de entorno que el SDK espera
+        os.environ['BLOB_READ_WRITE_TOKEN'] = blob_token
+        
+        # El SDK de Vercel usa blob.list_files() según la documentación
+        list_options = {
+            "prefix": prefix,
+        }
+        
+        # Algunos SDKs pueden no soportar limit y cursor, los intentamos si están disponibles
         try:
-            response_data = response.json()
-            print(f"✅ Response data keys: {list(response_data.keys()) if isinstance(response_data, dict) else 'Not a dict'}")
-            print(f"📦 Blobs count: {len(response_data.get('blobs', [])) if isinstance(response_data, dict) else 0}")
+            if limit:
+                list_options["limit"] = limit
+            if cursor:
+                list_options["cursor"] = cursor
         except:
-            print(f"⚠️ Response text: {response.text[:500]}")
+            pass  # Si no soporta estos parámetros, los ignoramos
         
-        if response.status_code == 404:
-            print("⚠️ 404: No se encontró el endpoint o no hay archivos")
-            # Si no hay archivos, retornar lista vacía
-            return {
-                "blobs": [],
-                "cursor": None,
-                "hasMore": False
-            }
+        print(f"📞 Llamando a vercel_blob.list_files con prefix: {prefix}")
         
-        response.raise_for_status()
-        data = response.json()
+        # Intentar con list_files primero (método documentado)
+        # Nota: list_files puede retornar directamente una lista
+        result_cursor = None
+        try:
+            # list_files puede no soportar limit y cursor, así que los usamos solo si funcionan
+            try:
+                files = vercel_blob.list_files(prefix=prefix, limit=limit, cursor=cursor)
+            except TypeError:
+                # Si no acepta limit/cursor, llamarlo solo con prefix
+                print("⚠️ list_files no acepta limit/cursor, usando solo prefix")
+                files = vercel_blob.list_files(prefix=prefix)
+            
+            # list_files retorna directamente una lista de archivos
+            # Aplicar límite manualmente si es necesario
+            if limit and isinstance(files, list) and len(files) > limit:
+                files = files[:limit]
+            
+            result = files
+            print(f"✅ list_files() retornó {len(files) if isinstance(files, list) else 'N/A'} archivos")
+        except AttributeError:
+            # Si no existe list_files, intentar con list
+            print("⚠️ list_files no disponible, intentando con list()")
+            list_params = {"prefix": prefix}
+            if limit:
+                list_params["limit"] = limit
+            if cursor:
+                list_params["cursor"] = cursor
+            result = vercel_blob.list(**list_params)
+            # Intentar extraer cursor del resultado si está disponible
+            if hasattr(result, 'cursor'):
+                result_cursor = result.cursor
+            elif isinstance(result, dict) and 'cursor' in result:
+                result_cursor = result.get('cursor')
         
-        # Transformar la respuesta para que sea consistente
+        print(f"✅ SDK retornó resultado: {type(result)}")
+        
+        # El resultado puede ser:
+        # 1. Una lista directa (caso más común con list_files)
+        # 2. Un objeto con atributo 'blobs'
+        # 3. Un diccionario con clave 'blobs'
+        blob_list = []
+        
+        if isinstance(result, list):
+            blob_list = result
+        elif hasattr(result, 'blobs'):
+            blob_list = result.blobs
+        elif isinstance(result, dict):
+            if 'blobs' in result:
+                blob_list = result['blobs']
+            else:
+                # Si es un dict pero no tiene 'blobs', tratar como un solo blob
+                blob_list = [result] if result else []
+        elif hasattr(result, '__iter__') and not isinstance(result, (str, dict)):
+            blob_list = list(result)
+        elif result:
+            blob_list = [result]
+        else:
+            blob_list = []
+        
+        print(f"📦 Blobs encontrados: {len(blob_list)}")
+        
+        # Transformar la respuesta del SDK a nuestro formato
         blobs = []
-        blob_list = data.get("blobs", [])
-        
-        # Si la respuesta no tiene "blobs" pero tiene datos directos, intentar extraerlos
-        if not blob_list and isinstance(data, list):
-            blob_list = data
-        
-        print(f"📁 Procesando {len(blob_list)} blobs encontrados")
-        
-        for blob in blob_list:
-            # Extraer información del blob con diferentes formatos posibles
-            pathname = blob.get("pathname", blob.get("path", ""))
-            url = blob.get("url", blob.get("downloadUrl", ""))
-            uploaded_at = blob.get("uploadedAt", blob.get("uploaded", blob.get("createdAt", "")))
+        for blob_item in blob_list:
+            # El SDK puede retornar objetos, diccionarios o strings
+            if isinstance(blob_item, dict):
+                pathname = blob_item.get("pathname", blob_item.get("path", ""))
+                url = blob_item.get("url", blob_item.get("downloadUrl", ""))
+                uploaded_at = blob_item.get("uploadedAt", blob_item.get("uploaded", ""))
+                size = blob_item.get("size", 0)
+            elif hasattr(blob_item, 'pathname'):
+                # Es un objeto con atributos
+                pathname = getattr(blob_item, 'pathname', '')
+                url = getattr(blob_item, 'url', '')
+                uploaded_at = getattr(blob_item, 'uploadedAt', '')
+                size = getattr(blob_item, 'size', 0)
+            else:
+                # Es un string (pathname)
+                pathname = str(blob_item)
+                url = ""
+                uploaded_at = ""
+                size = 0
+            
+            # Si no hay URL pero sí pathname, construir la URL completa
+            if pathname and not url:
+                url = f"https://eb9olftcclgofpye.public.blob.vercel-storage.com/{pathname}"
             
             blobs.append({
                 "pathname": pathname,
-                "size": blob.get("size", 0),
-                "uploadedAt": uploaded_at,
+                "size": size,
+                "uploadedAt": uploaded_at if uploaded_at else "",
                 "url": url
             })
         
+        # Obtener el cursor para paginación (si no lo obtuvimos antes)
+        if result_cursor is None:
+            if hasattr(result, 'cursor'):
+                result_cursor = result.cursor
+            elif isinstance(result, dict):
+                result_cursor = result.get('cursor')
+        
         print(f"✅ Retornando {len(blobs)} blobs procesados")
+        print(f"📄 Cursor: {result_cursor}")
         
         return {
             "blobs": blobs,
-            "cursor": data.get("cursor"),
-            "hasMore": bool(data.get("cursor") and len(blobs) == limit)
+            "cursor": result_cursor,
+            "hasMore": bool(result_cursor and len(blobs) == limit)
         }
         
-    except requests.exceptions.RequestException as e:
-        print(f"Error conectando a Vercel Blob API: {e}")
-        if hasattr(e, 'response') and e.response is not None:
-            print(f"Response status: {e.response.status_code}")
-            print(f"Response text: {e.response.text}")
-        raise HTTPException(
-            status_code=502,
-            detail=f"Error conectando a Vercel Blob: {str(e)}"
-        )
-    except Exception as e:
-        print(f"Error inesperado listando archivos de Vercel Blob: {e}")
+    except AttributeError as e:
+        print(f"❌ Error de atributo en SDK de Vercel: {e}")
+        print(f"💡 Puede que el SDK tenga una estructura diferente. Verifica la documentación.")
         raise HTTPException(
             status_code=500,
-            detail=f"Error interno: {str(e)}"
+            detail=f"Error en estructura del SDK de Vercel: {str(e)}"
+        )
+    except Exception as e:
+        error_type = type(e).__name__
+        print(f"❌ Error listando archivos de Vercel Blob ({error_type}): {e}")
+        import traceback
+        print(f"📋 Traceback: {traceback.format_exc()}")
+        
+        # Si el error menciona token o autenticación
+        if 'token' in str(e).lower() or 'auth' in str(e).lower() or '401' in str(e):
+            raise HTTPException(
+                status_code=401,
+                detail=f"Error de autenticación con Vercel Blob: {str(e)}"
+            )
+        
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error listando archivos de Vercel Blob: {str(e)}"
         )
