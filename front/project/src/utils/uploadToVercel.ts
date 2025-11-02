@@ -11,10 +11,14 @@ export async function uploadImageToVercel(
   imageUrl: string,
   prediction: string
 ): Promise<string | null> {
-  const blobToken = import.meta.env.SWEEPS_READ_WRITE_TOKEN;
+  // Vite solo expone variables con prefijo VITE_, así que aunque el token
+  // se llame SWEEPS_READ_WRITE_TOKEN en Vercel, en el frontend debe estar
+  // como VITE_SWEEPS_READ_WRITE_TOKEN
+  const blobToken = import.meta.env.VITE_SWEEPS_READ_WRITE_TOKEN;
 
   if (!blobToken) {
-    console.warn('⚠️ Vercel Blob no configurado: falta SWEEPS_READ_WRITE_TOKEN');
+    console.warn('⚠️ Vercel Blob no configurado: falta VITE_SWEEPS_READ_WRITE_TOKEN');
+    console.warn('💡 Nota: En Vercel, la variable debe llamarse VITE_SWEEPS_READ_WRITE_TOKEN (con prefijo VITE_)');
     return null;
   }
 
