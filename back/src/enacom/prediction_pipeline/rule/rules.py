@@ -1,4 +1,5 @@
 import joblib
+from scipy.ndimage import uniform_filter1d
 
 from back.src.enacom.prediction_pipeline.rule.rule_interface import Rule
 import numpy as np
@@ -73,6 +74,34 @@ class NoiseThresholdRule(Rule):
         signal = np.array(data["powers"])
         if np.max(signal) < noise_threshold:
             return 0
+
+    def computeConfidence(self, signal, prediction) -> float:
+        return 100
+
+
+class PeakRule(Rule):
+    def _init_(self, window_size=5, threshold_factor=3.0):
+        self.window_size = window_size
+        self.threshold_factor = threshold_factor
+
+    def apply(self, signal: np.ndarray) -> int:
+        """
+        Aplica la regla: detecta si hay algún punto cuyo valor
+        es mayor que threshold_factor * promedio local.
+        """
+        if len(signal) < self.window_size:
+            return 1  # no hay suficiente información, lo consideramos normal
+
+        # media local suavizada
+        local_mean = uniform_filter1d(signal, size=self.window_size, mode='reflect')
+
+        # detección de picos (supera el umbral relativo)
+        peaks_mask = signal > self.threshold_factor * local_mean
+
+        # si hay algún pico significativo → anomalía
+        if np.any(peaks_mask):
+            return -1
+        return 1
 
     def computeConfidence(self, signal, prediction) -> float:
         return 100
