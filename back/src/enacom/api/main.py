@@ -260,50 +260,64 @@ async def list_vercel_blob_files(
     
     try:
         # URL de la API de Vercel Blob para listar archivos
-        # La API de Vercel Blob usa el formato: https://{account}.r2.cloudflarestorage.com
-        # Pero también se puede usar la API REST de Vercel directamente
-        # Intentamos con la API REST de Vercel Blob
-        api_url = "https://vercel.com/api/storage/blob/list"
+        # La API de Vercel v2 para Blob Storage
+        api_url = "https://vercel.com/api/v2/storage/blob/list"
         
-        # Preparar body en formato JSON para POST (algunas APIs de Vercel usan POST)
-        # O parámetros para GET
-        payload = {
+        # Preparar parámetros para la petición
+        params = {
             "prefix": prefix,
             "limit": limit,
         }
         
         if cursor:
-            payload["cursor"] = cursor
+            params["cursor"] = cursor
         
         headers = {
             "Authorization": f"Bearer {blob_token}",
             "Content-Type": "application/json",
         }
         
-        # Intentar primero con GET
+        print(f"🔍 Consultando Vercel Blob API: {api_url}")
+        print(f"📋 Parámetros: prefix={prefix}, limit={limit}, cursor={cursor}")
+        
+        # Intentar primero con GET usando parámetros query
         response = requests.get(
-            api_url, 
-            params=payload if not cursor else {**payload, "cursor": cursor}, 
-            headers=headers, 
+            api_url,
+            params=params,
+            headers=headers,
             timeout=30
         )
         
-        # Si GET falla, intentar con POST
-        if response.status_code in [404, 405]:
+        print(f"📡 Response status: {response.status_code}")
+        
+        # Si GET falla con 405 (Method Not Allowed), intentar con POST
+        if response.status_code == 405:
+            print("⚠️ GET no permitido, intentando con POST...")
             response = requests.post(
                 api_url,
-                json=payload,
+                json=params,
                 headers=headers,
                 timeout=30
             )
+            print(f"📡 POST Response status: {response.status_code}")
         
         if response.status_code == 401:
+            print("❌ Error 401: Token inválido")
             raise HTTPException(
                 status_code=401,
                 detail="Token de Vercel Blob inválido o sin permisos"
             )
         
+        # Log de la respuesta para debugging
+        try:
+            response_data = response.json()
+            print(f"✅ Response data keys: {list(response_data.keys()) if isinstance(response_data, dict) else 'Not a dict'}")
+            print(f"📦 Blobs count: {len(response_data.get('blobs', [])) if isinstance(response_data, dict) else 0}")
+        except:
+            print(f"⚠️ Response text: {response.text[:500]}")
+        
         if response.status_code == 404:
+            print("⚠️ 404: No se encontró el endpoint o no hay archivos")
             # Si no hay archivos, retornar lista vacía
             return {
                 "blobs": [],
@@ -316,13 +330,28 @@ async def list_vercel_blob_files(
         
         # Transformar la respuesta para que sea consistente
         blobs = []
-        for blob in data.get("blobs", []):
+        blob_list = data.get("blobs", [])
+        
+        # Si la respuesta no tiene "blobs" pero tiene datos directos, intentar extraerlos
+        if not blob_list and isinstance(data, list):
+            blob_list = data
+        
+        print(f"📁 Procesando {len(blob_list)} blobs encontrados")
+        
+        for blob in blob_list:
+            # Extraer información del blob con diferentes formatos posibles
+            pathname = blob.get("pathname", blob.get("path", ""))
+            url = blob.get("url", blob.get("downloadUrl", ""))
+            uploaded_at = blob.get("uploadedAt", blob.get("uploaded", blob.get("createdAt", "")))
+            
             blobs.append({
-                "pathname": blob.get("pathname", ""),
+                "pathname": pathname,
                 "size": blob.get("size", 0),
-                "uploadedAt": blob.get("uploadedAt", ""),
-                "url": blob.get("url", "")
+                "uploadedAt": uploaded_at,
+                "url": url
             })
+        
+        print(f"✅ Retornando {len(blobs)} blobs procesados")
         
         return {
             "blobs": blobs,
