@@ -283,112 +283,109 @@ async def list_vercel_blob_files(
         print(f"🔍 Listando archivos de Vercel Blob con prefijo: {prefix}")
         print(f"📋 Parámetros: limit={limit}, cursor={cursor if cursor else 'None'}")
         
-        # Usar el SDK oficial de Vercel para listar archivos
-        # Configurar el token en la variable de entorno que el SDK espera
-        os.environ['BLOB_READ_WRITE_TOKEN'] = blob_token
+        print(f"📞 Llamando a vercel_blob.list_objects con prefix: {prefix}")
         
-        # El SDK de Vercel usa blob.list_files() según la documentación
-        list_options = {
-            "prefix": prefix,
-        }
-        
-        # Algunos SDKs pueden no soportar limit y cursor, los intentamos si están disponibles
-        try:
-            if limit:
-                list_options["limit"] = limit
-            if cursor:
-                list_options["cursor"] = cursor
-        except:
-            pass  # Si no soporta estos parámetros, los ignoramos
-        
-        print(f"📞 Llamando a vercel_blob.list_files con prefix: {prefix}")
-        
-        # Intentar con list_files primero (método documentado)
-        # Nota: list_files puede retornar directamente una lista
+        # Usar list_objects que es el método correcto del SDK de Vercel
+        # El método acepta token como parámetro o lo lee de BLOB_READ_WRITE_TOKEN
         result_cursor = None
+        result_has_more = False
         try:
-            # list_files puede no soportar limit y cursor, así que los usamos solo si funcionan
-            try:
-                files = vercel_blob.list_files(prefix=prefix, limit=limit, cursor=cursor)
-            except TypeError:
-                # Si no acepta limit/cursor, llamarlo solo con prefix
-                print("⚠️ list_files no acepta limit/cursor, usando solo prefix")
-                files = vercel_blob.list_files(prefix=prefix)
+            # list_objects acepta: prefix, limit, cursor, token
+            list_params = {
+                "prefix": prefix,
+                "limit": limit if limit else 100,
+                "token": blob_token,  # Pasar el token explícitamente
+            }
             
-            # list_files retorna directamente una lista de archivos
-            # Aplicar límite manualmente si es necesario
-            if limit and isinstance(files, list) and len(files) > limit:
-                files = files[:limit]
-            
-            result = files
-            print(f"✅ list_files() retornó {len(files) if isinstance(files, list) else 'N/A'} archivos")
-        except AttributeError:
-            # Si no existe list_files, intentar con list
-            print("⚠️ list_files no disponible, intentando con list()")
-            list_params = {"prefix": prefix}
-            if limit:
-                list_params["limit"] = limit
             if cursor:
                 list_params["cursor"] = cursor
-            result = vercel_blob.list(**list_params)
-            # Intentar extraer cursor del resultado si está disponible
+            
+            print(f"📋 Parámetros para list_objects: prefix={prefix}, limit={list_params['limit']}, cursor={cursor if cursor else 'None'}")
+            result = vercel_blob.list_objects(**list_params)
+            
+            # El resultado es un ListBlobResult que tiene 'blobs', 'cursor', 'has_more', 'folders'
+            print(f"✅ list_objects() retornó: {type(result)}")
+            
+            # Extraer cursor y has_more del resultado
             if hasattr(result, 'cursor'):
                 result_cursor = result.cursor
             elif isinstance(result, dict) and 'cursor' in result:
                 result_cursor = result.get('cursor')
+            
+            # Verificar si hay más resultados usando has_more
+            if hasattr(result, 'has_more'):
+                result_has_more = result.has_more
+            print(f"📊 has_more: {result_has_more}")
+                
+        except Exception as e:
+            print(f"❌ Error llamando a list_objects: {e}")
+            raise
         
         print(f"✅ SDK retornó resultado: {type(result)}")
         
-        # El resultado puede ser:
-        # 1. Una lista directa (caso más común con list_files)
-        # 2. Un objeto con atributo 'blobs'
-        # 3. Un diccionario con clave 'blobs'
+        # ListBlobResult tiene atributos: blobs, cursor, folders, has_more
         blob_list = []
         
-        if isinstance(result, list):
-            blob_list = result
-        elif hasattr(result, 'blobs'):
+        # El resultado es ListBlobResult que tiene 'blobs' (no 'objects')
+        if hasattr(result, 'blobs'):
             blob_list = result.blobs
+            print(f"📦 Encontrados {len(blob_list)} blobs en result.blobs")
+        elif isinstance(result, list):
+            blob_list = result
+            print(f"📦 Resultado es una lista directa: {len(blob_list)} elementos")
         elif isinstance(result, dict):
             if 'blobs' in result:
                 blob_list = result['blobs']
             else:
-                # Si es un dict pero no tiene 'blobs', tratar como un solo blob
-                blob_list = [result] if result else []
-        elif hasattr(result, '__iter__') and not isinstance(result, (str, dict)):
-            blob_list = list(result)
-        elif result:
-            blob_list = [result]
+                blob_list = []
         else:
             blob_list = []
         
         print(f"📦 Blobs encontrados: {len(blob_list)}")
         
         # Transformar la respuesta del SDK a nuestro formato
+        # ListBlobItem tiene: pathname, url, download_url, size, uploaded_at
         blobs = []
         for blob_item in blob_list:
-            # El SDK puede retornar objetos, diccionarios o strings
-            if isinstance(blob_item, dict):
-                pathname = blob_item.get("pathname", blob_item.get("path", ""))
-                url = blob_item.get("url", blob_item.get("downloadUrl", ""))
-                uploaded_at = blob_item.get("uploadedAt", blob_item.get("uploaded", ""))
-                size = blob_item.get("size", 0)
-            elif hasattr(blob_item, 'pathname'):
-                # Es un objeto con atributos
-                pathname = getattr(blob_item, 'pathname', '')
+            # ListBlobItem tiene atributos: pathname, url, download_url, size, uploaded_at
+            if hasattr(blob_item, 'pathname'):
+                pathname = blob_item.pathname
+                
+                # Obtener URL: primero intentar url, luego download_url, finalmente construir desde pathname
                 url = getattr(blob_item, 'url', '')
-                uploaded_at = getattr(blob_item, 'uploadedAt', '')
+                if not url:
+                    url = getattr(blob_item, 'download_url', '')
+                if not url:
+                    # Construir URL desde pathname si no está disponible
+                    url = f"https://eb9olftcclgofpye.public.blob.vercel-storage.com/{pathname}"
+                
+                # uploaded_at es el nombre correcto (no uploadedAt)
+                uploaded_at = getattr(blob_item, 'uploaded_at', '')
+                if not uploaded_at:
+                    # Fallback por si acaso
+                    uploaded_at = getattr(blob_item, 'uploadedAt', '')
+                
                 size = getattr(blob_item, 'size', 0)
+            elif isinstance(blob_item, dict):
+                # Si es un diccionario (por si acaso)
+                pathname = blob_item.get("pathname", blob_item.get("path", ""))
+                url = blob_item.get("url", blob_item.get("download_url", ""))
+                if not url and pathname:
+                    url = f"https://eb9olftcclgofpye.public.blob.vercel-storage.com/{pathname}"
+                uploaded_at = blob_item.get("uploaded_at", blob_item.get("uploadedAt", ""))
+                size = blob_item.get("size", 0)
             else:
-                # Es un string (pathname)
+                # Fallback: tratar como string
                 pathname = str(blob_item)
-                url = ""
+                url = f"https://eb9olftcclgofpye.public.blob.vercel-storage.com/{pathname}"
                 uploaded_at = ""
                 size = 0
             
-            # Si no hay URL pero sí pathname, construir la URL completa
-            if pathname and not url:
-                url = f"https://eb9olftcclgofpye.public.blob.vercel-storage.com/{pathname}"
+            # Convertir uploaded_at a string si es datetime
+            if uploaded_at and hasattr(uploaded_at, 'isoformat'):
+                uploaded_at = uploaded_at.isoformat()
+            elif uploaded_at:
+                uploaded_at = str(uploaded_at)
             
             blobs.append({
                 "pathname": pathname,
@@ -404,13 +401,20 @@ async def list_vercel_blob_files(
             elif isinstance(result, dict):
                 result_cursor = result.get('cursor')
         
+        # Determinar hasMore: usar result_has_more o verificar cursor
+        final_has_more = result_has_more
+        if not final_has_more and result_cursor:
+            # Si hay cursor, probablemente hay más resultados
+            final_has_more = True
+        
         print(f"✅ Retornando {len(blobs)} blobs procesados")
         print(f"📄 Cursor: {result_cursor}")
+        print(f"📊 Has more: {final_has_more}")
         
         return {
             "blobs": blobs,
             "cursor": result_cursor,
-            "hasMore": bool(result_cursor and len(blobs) == limit)
+            "hasMore": final_has_more
         }
         
     except AttributeError as e:
