@@ -51,7 +51,7 @@ export async function uploadImageToVercel(
     console.log(`✅ Imagen subida exitosamente: ${result.url}`);
     return result.url;
   } catch (error) {
-    console.error('❌ Error subiendo imagen a Vercel Blob:', error);
+    console.error('❌ Error subiendo  imagen a Vercel Blob:', error);
     return null;
   }
 }
