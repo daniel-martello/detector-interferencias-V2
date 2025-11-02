@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronDown, ChevronRight, Clock, MapPin } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock } from "lucide-react";
 import { DataItem } from "../types";
 
 interface DataRowProps {
@@ -23,7 +23,7 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
     switch (type) {
       case "Anomalia":
         return "bg-red-100 text-red-800 border-red-200"; // 🔴 Anomalía
-      case "Ruido de piso":
+      case "Piso de ruido":
         return "bg-yellow-100 text-yellow-800 border-yellow-200"; // 🟡 Piso de ruido
       case "Normal":
       default:
@@ -35,7 +35,7 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
     switch (type) {
       case "Anomalia":
         return "⚠️"; // Anomalía
-      case "Ruido de piso":
+      case "Piso de ruido":
         return "📉"; // Piso de ruido
       case "Normal":
       default:
@@ -91,7 +91,6 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
           <div className="flex items-center text-sm text-gray-600">
             <span>centro: {item.metadata.center}MHz</span>
           </div>
-
         </div>
 
         {item.description && (
@@ -102,16 +101,16 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false }) => {
       {isExpanded && (
         <div className="border-t bg-gray-50 p-6 transition-all duration-300">
           <div className="flex flex-col lg:flex-row gap-6">
-            <div className="flex-1">
+            <div className="flex-[2]">
               <img
                 src={item.imageUrl}
                 alt="Visualización de datos del sensor"
-                className="w-full h-64 object-cover rounded-lg shadow-sm"
+                className="w-full h-64 rounded-lg shadow-sm"
                 loading="lazy"
               />
             </div>
 
-            <div className="flex-1 space-y-3">
+            <div className="flex-[1] space-y-3">
               <h3 className="font-semibold text-gray-900">
                 Análisis detallado
               </h3>

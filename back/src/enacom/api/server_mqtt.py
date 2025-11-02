@@ -71,7 +71,7 @@ def on_message(client, userdata, msg, loop):
 
     png = handle_plot(data)
 
-    if pred != "Ruido de piso":
+    if pred != "Piso de ruido":
         handle_upload_to_drive(confidence, data, png, pred)
 
     asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence), state.loop)

@@ -23,4 +23,4 @@ class PipelineOrchestrator:
         elif prediction == -1:
             return "Anomalia"
         else:
-            return "Ruido de piso"
+            return "Piso de ruido"
