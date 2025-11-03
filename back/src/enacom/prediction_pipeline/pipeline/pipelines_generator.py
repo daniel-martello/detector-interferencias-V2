@@ -20,7 +20,6 @@ def get_fm_pipeline():
     s2 = SpuriousRule([820, 824], [1148, 1152]),
     rules = [
         NoiseThresholdRule(),
-        PeakRule(),
         PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH)
     ]
     return Pipeline(rules)
@@ -30,7 +29,6 @@ def get_sma_pipeline():
     s2 = SpuriousRule([1050, 1052], [1576, 2100]),
     rules = [
         NoiseThresholdRule(),
-        PeakRule(),
         PreTraiendModelRule(model_path=SMA_MODEL_PATH, range_path=SMA_RANGE_PATH)
     ]
     return Pipeline(rules)
@@ -38,7 +36,6 @@ def get_sma_pipeline():
 def get_fm_250_pipeline():
     rules = [
         NoiseThresholdRule(),
-        PeakRule(),
         PreTraiendModelRule(model_path=FM_250_MODEL_PATH, range_path=FM_250_RANGE_PATH)
     ]
     return Pipeline(rules)
