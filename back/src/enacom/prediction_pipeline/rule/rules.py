@@ -79,7 +79,7 @@ class NoiseThresholdRule(Rule):
 
 
 class PeakRule(Rule):
-    def _init_(self, window_size=5, threshold_factor=3.0):
+    def __init__(self, window_size=5, threshold_factor=3.0):
         self.window_size = window_size
         self.threshold_factor = threshold_factor
 
