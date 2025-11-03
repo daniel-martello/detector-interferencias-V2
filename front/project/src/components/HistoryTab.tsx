@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Search, Filter, Calendar, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
-import { listBlobFilesPaginated, blobToDataItem } from "../utils/listVercelBlob";
+import { listBlobFilesPaginated } from "../utils/listVercelBlob";
 
 interface HistoryTabProps {
   type: "normal" | "anomaly";
@@ -14,6 +14,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
   const [cursorHistory, setCursorHistory] = useState<string[]>([]); // Stack para navegar hacia atrás
@@ -36,8 +37,8 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
         const transformedData: DataItem[] = result.items;
 
         setData(transformedData);
-        // El cursor del resultado es para la siguiente página
-        setCursor(result.cursor);
+        // Guardar el cursor de la siguiente página sin disparar el efecto
+        setNextCursor(result.cursor);
         setHasMore(result.hasMore);
       } catch (err) {
         console.error("Error fetching data from Vercel Blob:", err);
@@ -53,6 +54,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
   // Reset cuando cambia el tipo
   useEffect(() => {
     setCursor(undefined);
+    setNextCursor(undefined);
     setCursorHistory([]);
     setPage(1);
   }, [type]);
@@ -158,37 +160,23 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
           {filteredData.length > 0 && (
             <div className="flex items-center justify-between mt-6 pt-6 border-t">
               <button
-                onClick={async () => {
+                onClick={() => {
                   if (page > 1 && !loading) {
-                    setLoading(true);
-                    try {
-                      let prevCursor: string | undefined = undefined;
-                      let newCursorHistory: string[] = [];
-                      
-                      if (cursorHistory.length > 0) {
-                        // Volver al cursor anterior
-                        newCursorHistory = [...cursorHistory];
-                        newCursorHistory.pop(); // Remover el último cursor
-                        prevCursor = newCursorHistory.length > 0 
-                          ? newCursorHistory[newCursorHistory.length - 1] 
-                          : undefined;
-                        setCursorHistory(newCursorHistory);
-                      }
-                      
-                      // Cargar la página anterior
-                      const blobType: 'Anomalia' | 'Normal' | 'Piso de ruido' = 
-                        type === "anomaly" ? "Anomalia" : "Normal";
-                      const result = await listBlobFilesPaginated(blobType, prevCursor, pageSize);
-                      
-                      setData(result.items);
-                      setCursor(result.cursor);
-                      setHasMore(result.hasMore);
-                      setPage(page - 1);
-                    } catch (err) {
-                      console.error("Error cargando página anterior:", err);
-                      setError(err instanceof Error ? err.message : "Error al cargar página anterior");
+                    let prevCursor: string | undefined = undefined;
+                    let newCursorHistory: string[] = [];
+
+                    if (cursorHistory.length > 0) {
+                      newCursorHistory = [...cursorHistory];
+                      newCursorHistory.pop();
+                      prevCursor = newCursorHistory.length > 0
+                        ? newCursorHistory[newCursorHistory.length - 1]
+                        : undefined;
+                      setCursorHistory(newCursorHistory);
                     }
-                    setLoading(false);
+
+                    // Delegar el fetch al useEffect, solo mover el cursor y la página
+                    setCursor(prevCursor);
+                    setPage(page - 1);
                   }
                 }}
                 disabled={page === 1 || loading}
@@ -204,30 +192,16 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
               </div>
 
               <button
-                onClick={async () => {
-                  if (hasMore && cursor && !loading) {
-                    setLoading(true);
-                    try {
-                      // Guardar el cursor actual en el historial
-                      setCursorHistory([...cursorHistory, cursor]);
-                      
-                      // Cargar la siguiente página usando el cursor actual
-                      const blobType: 'Anomalia' | 'Normal' | 'Piso de ruido' = 
-                        type === "anomaly" ? "Anomalia" : "Normal";
-                      const result = await listBlobFilesPaginated(blobType, cursor, pageSize);
-                      
-                      setData(result.items);
-                      setCursor(result.cursor);
-                      setHasMore(result.hasMore);
-                      setPage(page + 1);
-                    } catch (err) {
-                      console.error("Error cargando siguiente página:", err);
-                      setError(err instanceof Error ? err.message : "Error al cargar siguiente página");
-                    }
-                    setLoading(false);
+                onClick={() => {
+                  if (hasMore && nextCursor && !loading) {
+                    // Guardar el cursor actual en el historial
+                    setCursorHistory([...cursorHistory, cursor as any]);
+                    // Avanzar el cursor; el useEffect hará el fetch
+                    setCursor(nextCursor);
+                    setPage(page + 1);
                   }
                 }}
-                disabled={!hasMore || loading || !cursor}
+                disabled={!hasMore || loading || !nextCursor}
                 className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span>Siguiente</span>

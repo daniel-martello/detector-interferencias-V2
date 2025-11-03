@@ -92,9 +92,23 @@ export function blobToDataItem(blob: BlobFile, type: 'normal' | 'anomaly'): {
     ? parseTimestamp(timestampMatch[1])
     : new Date(blob.uploadedAt);
 
-  // Extraer modo del nombre del archivo o usar por defecto
-  const sensorMatch = fileName.match(/(FM|SMA)[_\s]?\d*/i);
-  const sensor = sensorMatch ? sensorMatch[0] : 'Unknown';
+  // Extraer banda y ancho de banda del nombre del archivo
+  // Formatos esperados: FM_250_KHz_..., SMA_...; preferir "FM 250 KHz"
+  let sensor = 'Unknown';
+  const sensorRichMatch = fileName.match(/^(FM|SMA)[_\s]?(\d+)[_\s]?KHz/i);
+  if (sensorRichMatch) {
+    const band = sensorRichMatch[1].toUpperCase();
+    const bw = sensorRichMatch[2];
+    sensor = `${band} ${bw} KHz`;
+  } else {
+    const sensorSimpleMatch = fileName.match(/(FM|SMA)[_\s]?(\d+)/i);
+    if (sensorSimpleMatch) {
+      sensor = `${sensorSimpleMatch[1].toUpperCase()} ${sensorSimpleMatch[2]}`;
+    } else {
+      const bandOnly = fileName.match(/(FM|SMA)/i);
+      sensor = bandOnly ? bandOnly[0].toUpperCase() : 'Unknown';
+    }
+  }
 
   // Extraer center del nombre del archivo
   // Formato: FM_250_KHz_sweep_102.3_20251102_195337.png
