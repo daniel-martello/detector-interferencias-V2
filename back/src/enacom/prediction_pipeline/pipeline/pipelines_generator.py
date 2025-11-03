@@ -38,6 +38,7 @@ def get_sma_pipeline():
 def get_fm_250_pipeline():
     rules = [
         NoiseThresholdRule(),
+        PeakRule(),
         PreTraiendModelRule(model_path=FM_250_MODEL_PATH, range_path=FM_250_RANGE_PATH)
     ]
     return Pipeline(rules)
