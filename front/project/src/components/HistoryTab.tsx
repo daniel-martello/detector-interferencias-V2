@@ -1,70 +1,202 @@
-import React, { useState, useEffect } from "react";
-import { Search, Filter, Calendar, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  Search,
+  Filter,
+  Calendar,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
 import { listBlobFilesPaginated } from "../utils/listVercelBlob";
 
-interface HistoryTabProps {
-  type: "normal" | "anomaly";
+// ===== Tipos auxiliares =====
+type BlobType = "Anomalia" | "Normal" | "Piso de ruido";
+type HistoryKind = "normal" | "anomaly";
+
+interface FetchResult {
+  items: DataItem[];
+  cursor?: string;
+  hasMore: boolean;
 }
 
-export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
-  const [data, setData] = useState<DataItem[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [cursor, setCursor] = useState<string | undefined>(undefined);
-  const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
-  const [hasMore, setHasMore] = useState(false);
-  const [page, setPage] = useState(1);
-  const [cursorHistory, setCursorHistory] = useState<string[]>([]); // Stack para navegar hacia atrás
-  const pageSize = 20;
+// ===== Reducer de estado (única fuente de la verdad) =====
+interface State {
+  status: "idle" | "loading" | "success" | "error";
+  error: string | null;
+  items: DataItem[];
+  // Paginación basada en cursores: el índice de página = history.length + 1
+  history: (string | undefined)[]; // pila con cursores anteriores (uno por página recorrida)
+  currentCursor?: string; // cursor usado para el fetch actual
+  nextCursor?: string; // cursor para la "siguiente" página
+  hasMore: boolean;
+}
 
-  // Fetch data from Vercel Blob
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      setError(null);
+const initialState: State = {
+  status: "idle",
+  error: null,
+  items: [],
+  history: [],
+  currentCursor: undefined,
+  nextCursor: undefined,
+  hasMore: false,
+};
 
-      try {
-        // Mapear el tipo a la estructura de Vercel Blob
-        const blobType: 'Anomalia' | 'Normal' | 'Piso de ruido' = 
-          type === "anomaly" ? "Anomalia" : "Normal";
+// ===== Acciones =====
+type Action =
+  | { type: "RESET" }
+  | { type: "FETCH_START"; cursor?: string }
+  | { type: "FETCH_SUCCESS"; payload: FetchResult }
+  | { type: "FETCH_ERROR"; error: string }
+  | { type: "GO_NEXT" }
+  | { type: "GO_PREV" };
 
-        const result = await listBlobFilesPaginated(blobType, cursor, pageSize);
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case "RESET":
+      return { ...initialState };
 
-        // Transform blob data to DataItem
-        const transformedData: DataItem[] = result.items;
+    case "FETCH_START":
+      return {
+        ...state,
+        status: "loading",
+        error: null,
+        currentCursor: action.cursor, // cursor con el que se hace el request
+      };
 
-        setData(transformedData);
-        // Guardar el cursor de la siguiente página sin disparar el efecto
-        setNextCursor(result.cursor);
-        setHasMore(result.hasMore);
-      } catch (err) {
-        console.error("Error fetching data from Vercel Blob:", err);
-        setError(err instanceof Error ? err.message : "Error al obtener datos desde Vercel Blob");
-      }
+    case "FETCH_SUCCESS": {
+      const { items, cursor, hasMore } = action.payload;
+      return {
+        ...state,
+        status: "success",
+        items,
+        nextCursor: cursor,
+        hasMore,
+      };
+    }
 
-      setLoading(false);
-    };
+    case "FETCH_ERROR":
+      return { ...state, status: "error", error: action.error };
 
-    fetchData();
-  }, [type, cursor]);
+    case "GO_NEXT": {
+      if (!state.hasMore || !state.nextCursor) return state;
+      return {
+        ...state,
+        // apilamos el cursor actual para poder volver atrás
+        history: [...state.history, state.currentCursor],
+        currentCursor: state.nextCursor,
+        // nextCursor se vuelve a resolver en el próximo FETCH_SUCCESS
+      };
+    }
+
+    case "GO_PREV": {
+      if (state.history.length === 0) return state;
+      const newHistory = [...state.history];
+      const prev = newHistory.pop(); // recuperamos el cursor previo
+      return {
+        ...state,
+        history: newHistory,
+        currentCursor: prev,
+        // nextCursor se vuelve a resolver en el próximo FETCH_SUCCESS
+      };
+    }
+
+    default:
+      return state;
+  }
+}
+
+// ===== Hook reutilizable: maneja fetch + paginación por cursores =====
+function useBlobHistory(kind: HistoryKind, pageSize = 20) {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const requestIdRef = useRef(0);
+
+  // Mapear tipo externo a tipo de blob
+  const blobType: BlobType = kind === "anomaly" ? "Anomalia" : "Normal";
 
   // Reset cuando cambia el tipo
   useEffect(() => {
-    setCursor(undefined);
-    setNextCursor(undefined);
-    setCursorHistory([]);
-    setPage(1);
-  }, [type]);
+    dispatch({ type: "RESET" });
+  }, [blobType]);
 
-  const filteredData = data.filter(
-    (item) =>
-      item.metadata.sensor.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.metadata.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Efecto de carga (se dispara en RESET y al moverse de página)
+  useEffect(() => {
+    const reqId = ++requestIdRef.current; // identificar respuesta vigente
+    dispatch({ type: "FETCH_START", cursor: state.currentCursor });
+
+    (async () => {
+      try {
+        const result = await listBlobFilesPaginated(
+          blobType,
+          state.currentCursor,
+          pageSize
+        );
+        if (reqId !== requestIdRef.current) return; // descartar carreras
+        dispatch({
+          type: "FETCH_SUCCESS",
+          payload: {
+            items: result.items as DataItem[],
+            cursor: result.cursor,
+            hasMore: result.hasMore,
+          },
+        });
+      } catch (err: any) {
+        if (reqId !== requestIdRef.current) return;
+        dispatch({
+          type: "FETCH_ERROR",
+          error:
+            err instanceof Error
+              ? err.message
+              : "Error al obtener datos desde Vercel Blob",
+        });
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blobType, state.currentCursor, pageSize]);
+
+  // helpers
+  const next = () => dispatch({ type: "GO_NEXT" });
+  const prev = () => dispatch({ type: "GO_PREV" });
+
+  const page = state.history.length + 1;
+  const canPrev = state.history.length > 0 && state.status !== "loading";
+  const canNext =
+    state.hasMore && !!state.nextCursor && state.status !== "loading";
+
+  return { state, next, prev, page, canPrev, canNext } as const;
+}
+
+// ===== Componente principal =====
+interface HistoryTabProps {
+  type: HistoryKind;
+}
+
+export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
+  const { state, next, prev, page, canPrev, canNext } = useBlobHistory(type);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debounced, setDebounced] = useState("");
+
+  // Debounce de búsqueda para no re-filtrar en cada tecla
+  useEffect(() => {
+    const id = setTimeout(
+      () => setDebounced(searchTerm.trim().toLowerCase()),
+      250
+    );
+    return () => clearTimeout(id);
+  }, [searchTerm]);
+
+  const filteredData = useMemo(() => {
+    if (!debounced) return state.items;
+    return state.items.filter((item) => {
+      const s = item.metadata.sensor?.toLowerCase() ?? "";
+      const l = item.metadata.location?.toLowerCase() ?? "";
+      const id = item.id?.toLowerCase() ?? "";
+      return (
+        s.includes(debounced) || l.includes(debounced) || id.includes(debounced)
+      );
+    });
+  }, [state.items, debounced]);
 
   const title =
     type === "normal" ? "Historial normal" : "Historial de anomalías";
@@ -72,6 +204,8 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
     type === "normal"
       ? "Registros históricos de operaciones normales del sensor"
       : "Registros históricos de anomalías detectadas";
+
+  const loading = state.status === "loading" && !state.items.length;
 
   return (
     <div className="space-y-6">
@@ -106,10 +240,6 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-600">
-          Mostrando {filteredData.length} de {data.length} registros en esta página
-        </p>
-
         <div
           className={`px-3 py-1 rounded-full text-xs font-medium ${
             type === "anomaly"
@@ -126,13 +256,13 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
           <div className="animate-spin w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
           <p className="text-gray-500">Cargando datos históricos...</p>
         </div>
-      ) : error ? (
+      ) : state.status === "error" ? (
         <div className="text-center py-12">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">
             Error al cargar los datos
           </h3>
-          <p className="text-gray-500 mb-4">{error}</p>
+          <p className="text-gray-500 mb-4">{state.error}</p>
           <button
             onClick={() => window.location.reload()}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -143,7 +273,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
       ) : filteredData.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-gray-500">
-            {searchTerm
+            {debounced
               ? "No se encontraron registros que coincidan con tu búsqueda."
               : "No hay datos disponibles."}
           </p>
@@ -157,58 +287,32 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
           </div>
 
           {/* Paginación */}
-          {filteredData.length > 0 && (
-            <div className="flex items-center justify-between mt-6 pt-6 border-t">
-              <button
-                onClick={() => {
-                  if (page > 1 && !loading) {
-                    let prevCursor: string | undefined = undefined;
-                    let newCursorHistory: string[] = [];
+          <div className="flex items-center justify-between mt-6 pt-6 border-t">
+            <button
+              onClick={prev}
+              disabled={!canPrev}
+              className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Anterior</span>
+            </button>
 
-                    if (cursorHistory.length > 0) {
-                      newCursorHistory = [...cursorHistory];
-                      newCursorHistory.pop();
-                      prevCursor = newCursorHistory.length > 0
-                        ? newCursorHistory[newCursorHistory.length - 1]
-                        : undefined;
-                      setCursorHistory(newCursorHistory);
-                    }
-
-                    // Delegar el fetch al useEffect, solo mover el cursor y la página
-                    setCursor(prevCursor);
-                    setPage(page - 1);
-                  }
-                }}
-                disabled={page === 1 || loading}
-                className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Anterior</span>
-              </button>
-
-              <div className="text-sm text-gray-600">
-                Página {page}
-                {hasMore && <span className="ml-2 text-gray-400">· Más disponible</span>}
-              </div>
-
-              <button
-                onClick={() => {
-                  if (hasMore && nextCursor && !loading) {
-                    // Guardar el cursor actual en el historial
-                    setCursorHistory([...cursorHistory, cursor as any]);
-                    // Avanzar el cursor; el useEffect hará el fetch
-                    setCursor(nextCursor);
-                    setPage(page + 1);
-                  }
-                }}
-                disabled={!hasMore || loading || !nextCursor}
-                className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span>Siguiente</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+            <div className="text-sm text-gray-600">
+              Página {page}
+              {state.hasMore && (
+                <span className="ml-2 text-gray-400">· Más disponible</span>
+              )}
             </div>
-          )}
+
+            <button
+              onClick={next}
+              disabled={!canNext}
+              className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span>Siguiente</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </>
       )}
     </div>
