@@ -53,6 +53,7 @@ export const WebSocketTab: React.FC = () => {
             const pct = c <= 1 ? c * 100 : c;
             return Math.min(100, Math.max(0, Math.round(pct)));
           })(),
+          noiseThreshold: msg.noiseThreshold
         },
         imageUrl: imageUrl,
         description: "Datos del sensor en vivo",

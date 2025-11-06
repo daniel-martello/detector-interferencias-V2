@@ -4,6 +4,7 @@ export interface DataItem {
   type: 'normal' | 'anomaly';
   metadata: {
     sensor: string;
+    noiseThreshold: number;
     center: number;
     pressure: number;
     location: string;

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronDown, ChevronRight, Clock } from "lucide-react";
+import {ChevronDown, ChevronRight, Clock, Monitor, Wifi} from "lucide-react";
 import { DataItem } from "../types";
 
 interface DataRowProps {
@@ -76,6 +76,17 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfi
               <Clock className="w-4 h-4 mr-1" />
               {formatTime(item.timestamp)}
             </div>
+
+            <div className="flex items-center text-gray-600 text-sm">
+              <Monitor className="w-4 h-4 mr-1" />
+              Sensor: <p>{item.sensor}</p>
+            </div>
+
+            <div className="flex items-center text-gray-600 text-sm">
+              <Wifi className="w-4 h-4 mr-1" />
+              Ruido: <p>{item.noiseThreshold}</p>
+            </div>
+
           </div>
 
           <div className="text-right">
