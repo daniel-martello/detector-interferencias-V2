@@ -9,6 +9,7 @@ export interface DataItem {
     pressure: number;
     location: string;
     confidence: number;
+    mode: string;
   };
   imageUrl: string;
   description: string;
