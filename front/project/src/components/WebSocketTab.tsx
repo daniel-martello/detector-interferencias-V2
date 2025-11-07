@@ -42,7 +42,7 @@ export const WebSocketTab: React.FC = () => {
         timestamp: new Date(msg.timestamp),
         type: msg.prediction,
         metadata: {
-          sensor: msg.mode,
+          sensor: msg.sensor,
           center: msg.center,
           pressure: 0,
           location: '',

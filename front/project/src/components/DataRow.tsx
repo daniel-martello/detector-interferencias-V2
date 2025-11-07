@@ -79,12 +79,12 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfi
 
             <div className="flex items-center text-gray-600 text-sm">
               <Monitor className="w-4 h-4 mr-1" />
-              Sensor: <p>{item.sensor}</p>
+              Sensor: <p>{item.metadata.sensor}</p>
             </div>
 
             <div className="flex items-center text-gray-600 text-sm">
               <Wifi className="w-4 h-4 mr-1" />
-              Ruido: <p>{item.noiseThreshold}</p>
+              Ruido: <p>{item.metadata.noiseThreshold}</p>
             </div>
 
           </div>
