@@ -84,7 +84,8 @@ class PeakRule(Rule):
         self.window_size = window_size
         self.db_threshold = db_threshold
 
-    def apply(self, signal: np.ndarray) -> int:
+    def apply(self, data) -> int:
+        signal = np.array(data["powers"])
         if len(signal) < self.window_size:
             return 1  # no hay suficiente señal para evaluar
 
