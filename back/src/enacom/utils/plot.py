@@ -77,8 +77,18 @@ class Plot:
         """
         Path(output_dir).mkdir(parents=True, exist_ok=True)
         #print(sweep)
-        # Pasar frecuencias a MHz
-        freqs_mhz = np.array(sweep.freqs) / 1e6
+        # Convertir freqs a numpy array
+        freqs_array = np.array(sweep.freqs)
+        
+        # Detectar si las frecuencias están en MHz o Hz
+        # Si el máximo es menor a 1000, probablemente ya están en MHz
+        max_freq = np.max(freqs_array)
+        if max_freq < 1000:
+            # Las frecuencias ya están en MHz, usar directamente
+            freqs_mhz = freqs_array
+        else:
+            # Las frecuencias están en Hz, convertir a MHz
+            freqs_mhz = freqs_array / 1e6
 
         plt.figure(figsize=(12, 4))
 
