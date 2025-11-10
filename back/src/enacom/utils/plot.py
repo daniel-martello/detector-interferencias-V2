@@ -114,8 +114,29 @@ class Plot:
         # Queremos max_power (ej: -60) arriba y min_power (ej: -140) abajo
         plt.ylim(min_power - 5, max_power + 5)  # De abajo (-145) a arriba (-55)
 
-        # Ticks similares al de ellos
-        plt.xticks(np.linspace(min(freqs_mhz), max(freqs_mhz), 5))
+        # Configurar ticks del eje X con formato absoluto (sin offset)
+        ax = plt.gca()
+        # Desactivar el uso de offset automático
+        ax.ticklabel_format(style='plain', axis='x', useOffset=False)
+        
+        # Generar ticks y formatearlos para mostrar valores absolutos
+        min_freq = min(freqs_mhz)
+        max_freq = max(freqs_mhz)
+        tick_values = np.linspace(min_freq, max_freq, 5)
+        plt.xticks(tick_values)
+        
+        # Formatear los ticks para mostrar valores claros
+        # Si el rango es muy pequeño, mostrar más decimales
+        freq_range = max_freq - min_freq
+        if freq_range < 1.0:
+            # Para rangos pequeños, mostrar 3 decimales
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, p: f'{x:.3f}'))
+        elif freq_range < 10.0:
+            # Para rangos medianos, mostrar 2 decimales
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, p: f'{x:.2f}'))
+        else:
+            # Para rangos grandes, mostrar 1 decimal
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, p: f'{x:.1f}'))
 
         # Estilo minimalista (sin grilla pesada)
         plt.grid(False)
