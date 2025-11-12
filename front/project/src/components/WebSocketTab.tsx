@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Wifi, WifiOff } from "lucide-react";
+import { toast } from "react-toastify";
 import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
 import { uploadImageToVercel } from "../utils/uploadToVercel";
@@ -45,7 +46,7 @@ export const WebSocketTab: React.FC = () => {
           sensor: msg.mode,
           center: msg.center,
           pressure: 0,
-          location: '',
+          location: "",
           // Normalizar por si llega en 0-1 o ya en 0-100
           confidence: (() => {
             const c = Number(msg.confidence);
@@ -68,6 +69,19 @@ export const WebSocketTab: React.FC = () => {
       ws.close();
     };
   }, []);
+
+  const handleClassificationStatusChange = (
+    id: string,
+    status: "CORRECT" | "INCORRECT"
+  ) => {
+    console.log(id, status);
+    if (status === "CORRECT") {
+      console.log("Se marcó la señal como bien clasificada.");
+      toast.success("Se marcó la señal como bien clasificada.");
+    } else {
+      toast.error("Se marcó la señal como mal clasificada.");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -107,7 +121,12 @@ export const WebSocketTab: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {data.map((item) => (
-            <DataRow key={item.id} item={item} isNew={newItemId === item.id} />
+            <DataRow
+              key={item.id}
+              item={item}
+              isNew={newItemId === item.id}
+              onClassificationStatusChange={handleClassificationStatusChange}
+            />
           ))}
         </div>
       )}

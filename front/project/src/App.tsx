@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Sidebar, SidebarSection } from "./components/Sidebar";
+import { ToastContainer } from "react-toastify";
 import { MonitoringTabs } from "./components/MonitoringTabs";
 import { ConfigurationTab } from "./components/ConfigurationTab";
+import "react-toastify/dist/ReactToastify.css";
 
 function App() {
   const [activeSection, setActiveSection] =
@@ -33,6 +35,7 @@ function App() {
           {renderContent()}
         </main>
       </div>
+      <ToastContainer style={{ zIndex: 1000000 }} position="top-right" />
     </div>
   );
 }

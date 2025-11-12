@@ -10,6 +10,7 @@ import {
 import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
 import { listBlobFilesPaginated } from "../utils/listVercelBlob";
+import { toast } from "react-toastify";
 
 // ===== Tipos auxiliares =====
 type BlobType = "Anomalia" | "Normal" | "Piso de ruido";
@@ -207,6 +208,16 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
 
   const loading = state.status === "loading" && !state.items.length;
 
+  const handleClassificationStatusChange = (id: string, status: "CORRECT" | "INCORRECT") => {
+    console.log(id, status);
+    if (status === "CORRECT") {
+      console.log("Se marcó la señal como bien clasificada.");
+      toast.success("Se marcó la señal como bien clasificada.");
+    } else {
+      toast.error("Se marcó la señal como mal clasificada.");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -282,7 +293,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
         <>
           <div className="space-y-4">
             {filteredData.map((item) => (
-              <DataRow key={item.id} item={item} hideConfidence={true} />
+              <DataRow key={item.id} item={item} hideConfidence={true} onClassificationStatusChange={handleClassificationStatusChange} />
             ))}
           </div>
 
