@@ -70,7 +70,7 @@ def upload_to_drive(file_path, mode, pred, metadata=None, file_type="imagenes"):
 
     file_path = STATIC_LIVE_DIR / file_path if not Path(file_path).is_absolute() else Path(file_path)
     if not file_path.exists():
-        raise FileNotFoundError(f"❌ Archivo no encontrado: {file_path}")
+        raise FileNotFoundError(f"❌ Archivo no  encontrado: {file_path}")
 
     file_name = file_path.name
     drive_name = f"{file_name}"
