@@ -43,7 +43,7 @@ export const WebSocketTab: React.FC = () => {
         timestamp: new Date(msg.timestamp),
         type: msg.prediction,
         metadata: {
-          sensor: msg.mode,
+          sensor: msg.sensor,
           center: msg.center,
           pressure: 0,
           location: "",
@@ -54,6 +54,8 @@ export const WebSocketTab: React.FC = () => {
             const pct = c <= 1 ? c * 100 : c;
             return Math.min(100, Math.max(0, Math.round(pct)));
           })(),
+          noiseThreshold: msg.noiseThreshold,
+            mode: msg.mode,
         },
         imageUrl: imageUrl,
         description: "Datos del sensor en vivo",

@@ -4,7 +4,7 @@ from datetime import datetime
 
 class Sweep(BaseModel):
     mode: str
-    freqs: list[int]
+    freqs: list[float]  # Acepta int y float
     powers: list[float]
     timestamp: datetime
 

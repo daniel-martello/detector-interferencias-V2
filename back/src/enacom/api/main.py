@@ -169,7 +169,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 print(f"Error borrando {file}: {e}")
 
 # Función para enviar datos a todos los clientes conectados
-async def broadcast(prediction, data: dict,png, conf):
+async def broadcast(prediction, data: dict,png, conf, sensor_name: str):
     #global clients
     print("Entrando a broadcast, clients:", state.clients)
     living_clients = []
@@ -181,7 +181,9 @@ async def broadcast(prediction, data: dict,png, conf):
                 "png": png,
                 "center": data["center"],
                 "prediction": prediction,
-                "confidence": conf
+                "confidence": conf,
+                "noiseThreshold": data["noise_threshold"],
+                "sensor": sensor_name
             }
             print("enviado a cliente:", ws)
             await ws.send_json(json)

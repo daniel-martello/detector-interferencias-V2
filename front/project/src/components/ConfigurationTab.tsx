@@ -127,7 +127,7 @@ export const ConfigurationTab: React.FC = () => {
     // Accept inputs like "88", "88.5", "88MHz", "88.5 MHz"
     const match = normalized.match(/^(\d+(?:\.\d+)?)\s*(?:mhz)?$/i);
     if (!match) {
-      setCenterError("Formato inválido.Use números y punto para decimales.");
+      setCenterError("Formato inválido. Use números y punto para decimales.");
       return;
     }
     const valueNum = parseFloat(match[1]);

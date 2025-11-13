@@ -63,6 +63,9 @@ def on_message(client, userdata, msg, loop):
     if msg.topic.endswith("/status"):
         return handle_sensor_connection_or_disconnection(msg)
 
+    topic_parts = msg.topic.split("/")
+    client_id = topic_parts[1]
+    sensor_name = get_sensor_by_id(client_id)
     data = json.loads(msg.payload.decode())
     print("Mensaje MQTT:", data["mode"], len(data["freqs"]), "puntos", data["freqs"][:3], "...", data["powers"][:3], "...")
 
@@ -74,7 +77,7 @@ def on_message(client, userdata, msg, loop):
     if pred != "Piso de ruido":
         handle_upload_to_drive(confidence, data, png, pred)
 
-    asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence), state.loop)
+    asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence,sensor_name), state.loop)
 
 
 
@@ -138,3 +141,9 @@ def handle_sensor_connection_or_disconnection(msg):
         })
         print(f"Sensor {data['id']} ({data['name']}) conectado y agregado a la lista")
         return
+
+def get_sensor_by_id(sensor_id):
+    for sensor in state.sensors:
+        if sensor["id"] == sensor_id:
+            return sensor["nombre"]
+    return None
