@@ -73,8 +73,7 @@ def upload_to_drive(file_path, mode, pred, metadata=None, file_type="imagenes"):
         raise FileNotFoundError(f"❌ Archivo no encontrado: {file_path}")
 
     file_name = file_path.name
-    ts = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
-    drive_name = f"{ts}_{file_name}"
+    drive_name = f"{file_name}"
     
     # Estructura: Anomalia/Normal -> imagenes/txt -> fecha -> modo
     if pred == "Anomalia":

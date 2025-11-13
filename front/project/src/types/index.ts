@@ -1,7 +1,7 @@
 export interface DataItem {
   id: string;
   timestamp: Date;
-  type: 'normal' | 'anomaly';
+  type: "normal" | "anomaly";
   metadata: {
     sensor: string;
     noiseThreshold: number;

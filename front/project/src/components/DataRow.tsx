@@ -6,9 +6,18 @@ interface DataRowProps {
   item: DataItem;
   isNew?: boolean;
   hideConfidence?: boolean; // Para ocultar confianza y calidad en historiales
+  onClassificationStatusChange?: (
+    id: string,
+    status: "CORRECT" | "INCORRECT"
+  ) => void;
 }
 
-export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfidence = false }) => {
+export const DataRow: React.FC<DataRowProps> = ({
+  item,
+  isNew = false,
+  hideConfidence = false,
+  onClassificationStatusChange,
+}) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const formatTime = (date: Date) => {
@@ -44,6 +53,17 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfi
     return "✅"; // Normal
   };
 
+  const handleClassificationClick =
+    (nextStatus: "CORRECT" | "INCORRECT") =>
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.stopPropagation();
+      if (!onClassificationStatusChange) return;
+
+      onClassificationStatusChange(item.id, nextStatus);
+    };
+
+  const classificationEnabled = Boolean(onClassificationStatusChange);
+
   return (
     <div
       className={`bg-white rounded-lg border transition-all duration-300 hover:shadow-md ${
@@ -69,7 +89,8 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfi
                 item.type
               )}`}
             >
-              {getTypeIcon(item.type)} {(item.type === 'anomaly' ? 'ANOMALIA' : item.type.toUpperCase())}
+              {getTypeIcon(item.type)}{" "}
+              {item.type === "anomaly" ? "ANOMALIA" : item.type.toUpperCase()}
             </span>
 
             <div className="flex items-center text-gray-600 text-sm">
@@ -92,15 +113,38 @@ export const DataRow: React.FC<DataRowProps> = ({ item, isNew = false, hideConfi
             </div>
           </div>
 
-          <div className="text-right">
-            <div className="text-sm font-medium text-gray-900">
-              {item.metadata.sensor}
-            </div>
-            {!hideConfidence && (
-              <div className="text-xs text-gray-500">
-                Confianza: {Math.round(item.metadata.confidence)}%
+          <div className="flex items-center space-x-4">
+            {classificationEnabled && (
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={handleClassificationClick("CORRECT")}
+                  className={`p-1 rounded-full transition-colors bg-green-100 text-green-600 border border-green-200`}
+                  title="Marcar como bien clasificado"
+                >
+                  <CheckCircle2 className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClassificationClick("INCORRECT")}
+                  className={`p-1 rounded-full transition-colors ${"bg-red-100 text-red-600 border border-red-200"}`}
+                  title="Marcar como mal clasificado"
+                >
+                  <XCircle className="w-5 h-5" />
+                </button>
               </div>
             )}
+
+            <div className="text-right">
+              <div className="text-sm font-medium text-gray-900">
+                {item.metadata.sensor}
+              </div>
+              {!hideConfidence && (
+                <div className="text-xs text-gray-500">
+                  Confianza: {Math.round(item.metadata.confidence)}%
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
