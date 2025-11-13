@@ -11,6 +11,7 @@ import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
 import { listBlobFilesPaginated } from "../utils/listVercelBlob";
 import { toast } from "react-toastify";
+import { supabase } from "../lib/supabaseClient";
 
 // ===== Tipos auxiliares =====
 type BlobType = "Anomalia" | "Normal" | "Piso de ruido";
@@ -208,13 +209,40 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
 
   const loading = state.status === "loading" && !state.items.length;
 
-  const handleClassificationStatusChange = (id: string, status: "CORRECT" | "INCORRECT") => {
-    console.log(id, status);
-    if (status === "CORRECT") {
-      console.log("Se marcó la señal como bien clasificada.");
-      toast.success("Se marcó la señal como bien clasificada.");
-    } else {
-      toast.error("Se marcó la señal como mal clasificada.");
+  const handleClassificationStatusChange = async (
+    id: string,
+    status: "CORRECT" | "INCORRECT"
+  ) => {
+    const item = state.items.find((currentItem) => currentItem.id === id);
+
+    if (!item) {
+      toast.error("No se encontró la señal seleccionada.");
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("prediccion").insert({
+        date: item.timestamp.toISOString(),
+        mode: item.type,
+        center: String(item.metadata.center),
+        manual_qualification: status,
+        prediction: item.type,
+        sensor: item.metadata.sensor,
+        confidence: item.metadata.confidence,
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (status === "CORRECT") {
+        toast.success("Se marcó la señal como bien clasificada.");
+      } else {
+        toast.success("Se marcó la señal como mal clasificada.");
+      }
+    } catch (error) {
+      console.error("Error insertando registro en Supabase:", error);
+      toast.error("No se pudo guardar la clasificación en Supabase.");
     }
   };
 
@@ -293,7 +321,12 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ type }) => {
         <>
           <div className="space-y-4">
             {filteredData.map((item) => (
-              <DataRow key={item.id} item={item} hideConfidence={true} onClassificationStatusChange={handleClassificationStatusChange} />
+              <DataRow
+                key={item.id}
+                item={item}
+                hideConfidence={true}
+                onClassificationStatusChange={handleClassificationStatusChange}
+              />
             ))}
           </div>
 
