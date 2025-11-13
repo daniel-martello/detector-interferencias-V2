@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { DataItem } from "../types";
 import { DataRow } from "./DataRow";
 import { uploadImageToVercel } from "../utils/uploadToVercel";
+import { supabase } from "../lib/supabaseClient";
 
 export const WebSocketTab: React.FC = () => {
   const [data, setData] = useState<DataItem[]>([]);
@@ -55,7 +56,7 @@ export const WebSocketTab: React.FC = () => {
             return Math.min(100, Math.max(0, Math.round(pct)));
           })(),
           noiseThreshold: msg.noiseThreshold,
-            mode: msg.mode,
+          mode: msg.mode,
         },
         imageUrl: imageUrl,
         description: "Datos del sensor en vivo",
@@ -72,16 +73,40 @@ export const WebSocketTab: React.FC = () => {
     };
   }, []);
 
-  const handleClassificationStatusChange = (
+  const handleClassificationStatusChange = async (
     id: string,
     status: "CORRECT" | "INCORRECT"
   ) => {
-    console.log(id, status);
-    if (status === "CORRECT") {
-      console.log("Se marcó la señal como bien clasificada.");
-      toast.success("Se marcó la señal como bien clasificada.");
-    } else {
-      toast.error("Se marcó la señal como mal clasificada.");
+    const item = data.find((currentItem) => currentItem.id === id);
+
+    if (!item) {
+      toast.error("No se encontró la señal seleccionada.");
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("prediccion").insert({
+        date: item.timestamp.toISOString(),
+        mode: item.type,
+        center: String(item.metadata.center),
+        manual_qualification: status,
+        prediction: item.type,
+        sensor: item.metadata.sensor,
+        confidence: item.metadata.confidence,
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (status === "CORRECT") {
+        toast.success("Se marcó la señal como bien clasificada.");
+      } else {
+        toast.success("Se marcó la señal como mal clasificada.");
+      }
+    } catch (error) {
+      console.error("Error insertando registro en Supabase:", error);
+      toast.error("No se pudo guardar la clasificación en Supabase.");
     }
   };
 
