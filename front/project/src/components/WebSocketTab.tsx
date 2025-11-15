@@ -87,7 +87,7 @@ export const WebSocketTab: React.FC = () => {
     try {
       const { error } = await supabase.from("prediccion").insert({
         date: item.timestamp.toISOString(),
-        mode: item.type,
+        mode: item.metadata.mode,
         center: String(item.metadata.center),
         manual_qualification: status,
         prediction: item.type,
