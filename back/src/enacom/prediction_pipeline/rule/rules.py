@@ -80,23 +80,46 @@ class NoiseThresholdRule(Rule):
 
 
 class PeakRule(Rule):
-    def __init__(self, window_size=5, db_threshold=10.0):
-        self.window_size = window_size
+    """
+    Detecta una anomalía si el promedio de una ventana corta
+    supera significativamente el promedio de una ventana larga.
+
+    Esto detecta "colinas" y "regiones" elevadas, no solo picos agudos.
+    """
+
+    def __init__(self, short_window=5, long_window=50, db_threshold=10.0):
+        # Ventana corta para detectar el pico (tu idea de 5)
+        self.short_window = short_window
+        # Ventana larga para establecer la línea de base local
+        self.long_window = long_window
+
+        # Umbral de diferencia entre los dos promedios
+        # (Generalmente más bajo que en tu PeakRule original)
         self.db_threshold = db_threshold
 
     def apply(self, data) -> int:
         signal = np.array(data["powers"])
-        if len(signal) < self.window_size:
-            return 1  # no hay suficiente señal para evaluar
 
-        local_mean = uniform_filter1d(signal, size=self.window_size, mode="reflect")
+        if len(signal) < self.long_window:
+            return 1  # No hay suficientes datos para la ventana larga
 
-        diff_db = signal - local_mean  # diferencia en dB
+        # 1. Promedio de la ventana corta (el "pico")
+        mean_short = uniform_filter1d(signal, size=self.short_window, mode="reflect")
+
+        # 2. Promedio de la ventana larga (la "línea de base local")
+        mean_long = uniform_filter1d(signal, size=self.long_window, mode="reflect")
+
+        # 3. Diferencia entre el pico local y su base local
+        diff_db = mean_short - mean_long
+
+        # 4. Comprobar si alguna región supera el umbral
         peaks_mask = diff_db > self.db_threshold
 
         if np.any(peaks_mask):
-            return -1  # anomalía: hay un pico
-        return 1  # normal
+            return -1  # Anomalía: se encontró una región de pico
+
+        return 1  # Normal
 
     def computeConfidence(self, signal, prediction) -> float:
+        # Puedes implementar una lógica de confianza más adelante
         return 100
