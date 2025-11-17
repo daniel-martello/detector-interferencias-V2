@@ -71,6 +71,8 @@ def on_message(client, userdata, msg, loop):
 
 
     pred, confidence, rule = orchestrator.predict(data)
+    print("Predicción:", pred)
+    print("Regla:", rule)
 
     png = handle_plot(data)
 
