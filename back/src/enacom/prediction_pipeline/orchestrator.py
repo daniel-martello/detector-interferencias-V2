@@ -15,8 +15,8 @@ class PipelineOrchestrator:
         if mode not in self.pipelines:
             raise ValueError(f"Pipeline for mode {mode} not found.")
         pipeline = self.pipelines[mode]
-        prediction,confidence = pipeline.predict(data)
-        return self.map_prediction_result(prediction), confidence
+        prediction,confidence, rule = pipeline.predict(data)
+        return self.map_prediction_result(prediction), confidence, rule
 
     def map_prediction_result(self,prediction) -> string:
         if prediction == 1:

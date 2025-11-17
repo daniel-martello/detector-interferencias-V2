@@ -11,5 +11,5 @@ class Pipeline:
             prediction = rule.apply(data)
             pred = prediction
             if prediction == -1 or prediction == 0:
-                return prediction, rule.computeConfidence(signal,prediction)
-        return 1 , self.rules[-1].computeConfidence(signal,pred)
+                return prediction, rule.computeConfidence(signal,prediction), rule.name
+        return 1 , self.rules[-1].computeConfidence(signal,pred), rule.name

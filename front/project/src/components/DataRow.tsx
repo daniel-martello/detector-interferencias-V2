@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import {ChevronDown, ChevronRight, Clock, Monitor, Wifi} from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Monitor,
+  Wifi,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 import { DataItem } from "../types";
 
 interface DataRowProps {
