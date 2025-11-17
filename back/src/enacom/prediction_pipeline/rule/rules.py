@@ -169,8 +169,8 @@ class XGboostRule(Rule):
 
 class IFRule(Rule):
 
-    def init(self, model_path, range_path, name):
-        super().init(name)
+    def __init__(self, model_path, range_path, name):
+        super().__init__(name)
         self.model = joblib.load(model_path)
         self.range = joblib.load(range_path)
 
