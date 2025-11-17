@@ -70,7 +70,7 @@ def on_message(client, userdata, msg, loop):
     print("Mensaje MQTT:", data["mode"], len(data["freqs"]), "puntos", data["freqs"][:3], "...", data["powers"][:3], "...")
 
 
-    pred, confidence = orchestrator.predict(data)
+    pred, confidence, rule = orchestrator.predict(data)
 
     png = handle_plot(data)
 
