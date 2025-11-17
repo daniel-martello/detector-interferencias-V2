@@ -3,10 +3,13 @@ from scipy.ndimage import uniform_filter1d
 
 from back.src.enacom.prediction_pipeline.rule.rule_interface import Rule
 import numpy as np
+from scipy.signal import find_peaks
+from scipy.fft import rfft, rfftfreq
 
 class BellShapeRule(Rule):
 
-    def __init__(self, threshold,center,left,right):
+    def __init__(self, threshold, center, left, right, name):
+        super().__init__(name)
         self.threshold = threshold
         self.center = center
         self.left = left
@@ -29,7 +32,8 @@ class BellShapeRule(Rule):
 
 class SpuriousRule(Rule):
 
-    def __init__(self, comparison_region,region):
+    def __init__(self, comparison_region, region, name):
+        super().__init__(name)
         self.comparison_region = comparison_region
         self.region = region
 
@@ -46,7 +50,8 @@ class SpuriousRule(Rule):
 
 class PreTraiendModelRule(Rule):
 
-    def __init__(self,model_path,range_path):
+    def __init__(self, model_path, range_path, name):
+        super().__init__(name)
         self.model = joblib.load(model_path)
         self.range = joblib.load(range_path)
 
@@ -69,6 +74,10 @@ class PreTraiendModelRule(Rule):
 
 
 class NoiseThresholdRule(Rule):
+
+    def __init__(self):
+        super().__init__("NoiseThresholdRule")
+
     def apply(self, data) -> int:
         noise_threshold = data["noise_threshold"]
         signal = np.array(data["powers"])
@@ -87,8 +96,9 @@ class PeakRule(Rule):
     Esto detecta "colinas" y "regiones" elevadas, no solo picos agudos.
     """
 
-    def __init__(self, short_window=5, long_window=50, db_threshold=10.0):
+    def __init__(self, name, short_window=5, long_window=50, db_threshold=10.0):
         # Ventana corta para detectar el pico (tu idea de 5)
+        super().__init__(name)
         self.short_window = short_window
         # Ventana larga para establecer la línea de base local
         self.long_window = long_window
@@ -123,3 +133,182 @@ class PeakRule(Rule):
     def computeConfidence(self, signal, prediction) -> float:
         # Puedes implementar una lógica de confianza más adelante
         return 100
+
+class XGboostRule(Rule):
+
+    def __init__(self, model_path, range_path,name):
+        super().__init__(name)
+        self.model = joblib.load(model_path)
+        self.range = joblib.load(range_path)
+
+
+    def apply(self, data) -> int:
+        signal = np.array(data["powers"])
+        normalized_signal = normalize_signal(signal)
+        features = extract_morpho_features(normalized_signal)
+        prediction = self.model.predict(features.reshape(1, -1))[0]
+        return self.mapPrediction(prediction)
+
+    def computeConfidence(self, signal, prediction) -> float:
+        normalized_signal = normalize_signal(signal)
+        features = extract_morpho_features(normalized_signal)
+        score_raw = self.model.predict(features.reshape(1, -1),output_margin=True)[0]
+        score_norm = (score_raw - self.range["min"]) / (self.range["max"] - self.range["min"])
+        score_norm = np.clip(score_norm, 0, 1)
+        if prediction == 1:
+            return score_norm
+        else:
+            return 1 - score_norm
+
+    def mapPrediction(self,prediction):
+        if prediction == 0:
+            return 1
+        if prediction == 1:
+            return -1
+
+
+class IFRule(Rule):
+
+    def __init__(self, model_path, range_path,name):
+        super().__init__(name)
+        self.model = joblib.load(model_path)
+        self.range = joblib.load(range_path)
+
+
+    def apply(self, data) -> int:
+        signal = np.array(data["powers"])
+        normalized_signal = normalize_signal(signal)
+        features = extract_morpho_features(normalized_signal)
+        return self.model.predict(features.reshape(1, -1))[0]
+
+    def computeConfidence(self, signal, prediction) -> float:
+        normalized_signal = normalize_signal(signal)
+        features = extract_morpho_features(normalized_signal)
+        conf = self.model.decision_function(features.reshape(1, -1))[0]
+        return self._compute(conf, prediction,self.range)
+
+    def _compute(self, conf, pred, range):
+        min_score = range["min"]
+        max_score = range["max"]
+        conf_scaled = (conf - min_score) / (max_score - min_score)
+        conf_scaled = np.clip(conf_scaled, 0, 1)
+
+        if pred == -1:
+            conf_scaled = 1 - conf_scaled
+
+        return round(conf_scaled * 100, 2)
+
+def normalize_signal(x):
+        min_val = np.min(x)
+        max_val = np.max(x)
+        if max_val - min_val < 1e-9:
+            return np.zeros_like(x)
+        return (x - min_val) / (max_val - min_val)
+
+def extract_morpho_features(x):
+
+        # ========================================================
+        # Forzar a que x sea un array NumPy 1D
+        # ========================================================
+        x = np.array(x, dtype=float).flatten()
+
+        dx = np.diff(x)
+        d2x = np.diff(dx)
+
+        if len(dx) < 3:
+            return np.zeros(18)
+
+        # --------------------------
+        # 1) Básicas
+        # --------------------------
+        energia = np.sum(dx ** 2)
+        curv = np.mean(np.abs(d2x))
+        max_slope = np.max(np.abs(dx))
+
+        # --------------------------
+        # 2) Picos seguros
+        # --------------------------
+        peaks, props = find_peaks(x, prominence=0.05)
+        n_peaks = len(peaks)
+
+        prominences = props.get("prominence", [])
+        mean_prom = np.mean(prominences) if len(prominences) > 0 else 0
+        mean_peak_dist = np.mean(np.diff(peaks)) if n_peaks > 1 else 0
+
+        # --------------------------
+        # 3) FFT
+        # --------------------------
+        fft_vals = np.abs(rfft(x))
+        fft_vals /= (np.sum(fft_vals) + 1e-9)
+
+        freqs = rfftfreq(len(x))
+        spectral_centroid = np.sum(freqs * fft_vals)
+        spectral_entropy = -np.sum(fft_vals * np.log(fft_vals + 1e-12))
+
+        # --------------------------
+        # 4) Rugosidad
+        # --------------------------
+        rug = np.sum(np.abs(dx))
+
+        # --------------------------
+        # 5) Arc length (arreglado)
+        # --------------------------
+        arc_length = np.sum(np.sqrt(1 + dx ** 2))
+
+        # --------------------------
+        # 6) HF/LF ratio
+        # --------------------------
+        N = len(fft_vals)
+        hf = np.sum(fft_vals[int(0.6 * N):])
+        lf = np.sum(fft_vals[:int(0.3 * N)])
+        hf_lf_ratio = hf / (lf + 1e-9)
+
+        # --------------------------
+        # 7) Ajuste lineal (m + R²)
+        # --------------------------
+        xs = np.arange(len(x))
+
+        try:
+            m, b = np.polyfit(xs, x, 1)
+        except:
+            m, b = 0, np.mean(x)
+
+        y_pred = m * xs + b
+        ss_res = np.sum((x - y_pred) ** 2)
+        ss_tot = np.sum((x - np.mean(x)) ** 2)
+        r2 = 1 - ss_res / (ss_tot + 1e-9)
+
+        # --------------------------
+        # 8) Ajuste cuadrático
+        # --------------------------
+        try:
+            coef_quad = np.polyfit(xs, x, 2)[0]
+        except:
+            coef_quad = 0
+
+        # --------------------------
+        # 9) Global stats
+        # --------------------------
+        mean_level = x.mean()
+        std_level = x.std()
+
+        return np.array([
+            energia,
+            curv,
+            max_slope,
+            n_peaks,
+            spectral_centroid,
+            spectral_entropy,
+            np.std(dx),
+            np.std(d2x),
+            rug,
+            arc_length,
+            hf_lf_ratio,
+            mean_prom,
+            mean_peak_dist,
+            m,
+            r2,
+            coef_quad,
+            mean_level,
+            std_level
+        ])
