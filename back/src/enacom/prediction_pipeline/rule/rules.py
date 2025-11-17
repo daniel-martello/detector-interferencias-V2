@@ -169,34 +169,44 @@ class XGboostRule(Rule):
 
 class IFRule(Rule):
 
-    def __init__(self, model_path, range_path,name):
-        super().__init__(name)
+    def init(self, model_path, range_path, name):
+        super().init(name)
         self.model = joblib.load(model_path)
         self.range = joblib.load(range_path)
-
 
     def apply(self, data) -> int:
         signal = np.array(data["powers"])
         normalized_signal = normalize_signal(signal)
         features = extract_morpho_features(normalized_signal)
-        return self.model.predict(features.reshape(1, -1))[0]
+
+        pred = self.model.predict(features.reshape(1, -1))[0]
+        return pred  # Isolation Forest ya devuelve 1 (normal) o -1 (anómalo)
 
     def computeConfidence(self, signal, prediction) -> float:
         normalized_signal = normalize_signal(signal)
         features = extract_morpho_features(normalized_signal)
-        conf = self.model.decision_function(features.reshape(1, -1))[0]
-        return self._compute(conf, prediction,self.range)
 
-    def _compute(self, conf, pred, range):
+        # 🔥 MUY IMPORTANTE: usar el MISMO score que usaste para guardar el rango
+        score_raw = -self.model.decision_function(features.reshape(1, -1))[0]
+
+        return self._compute(score_raw, prediction, self.range)
+
+    def _compute(self, score_raw, pred, range):
         min_score = range["min"]
         max_score = range["max"]
-        conf_scaled = (conf - min_score) / (max_score - min_score)
+
+        # normalizar a 0–1
+        conf_scaled = (score_raw - min_score) / (max_score - min_score + 1e-9)
         conf_scaled = np.clip(conf_scaled, 0, 1)
 
-        if pred == -1:
-            conf_scaled = 1 - conf_scaled
+        # Si es normal (pred=1) → confianza = 1 − score
+        #Si es anómalo (pred=-1) → confianza = score
+        if pred == 1:   # normal
+            confidence = 1 - conf_scaled
+        else:           # anomalía
+            confidence = conf_scaled
 
-        return round(conf_scaled * 100, 2)
+        return round(confidence * 100, 2)
 
 def normalize_signal(x):
         min_val = np.min(x)
