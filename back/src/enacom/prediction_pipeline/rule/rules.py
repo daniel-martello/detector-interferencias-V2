@@ -152,8 +152,8 @@ class XGboostRule(Rule):
     def computeConfidence(self, signal, prediction) -> float:
         normalized_signal = normalize_signal(signal)
         features = extract_morpho_features(normalized_signal)
-        score_raw = self.model.predict(features.reshape(1, -1),output_margin=True)[0]
-        score_norm = (score_raw - self.range["min"]) / (self.range["max"] - self.range["min"])
+        score_raw = self.model.predict_proba(features.reshape(1, -1))[0][1]
+        score_norm = (score_raw - self.range["min"]) / (self.range["max"] - self.range["min"] + 1e-9)
         score_norm = np.clip(score_norm, 0, 1)
         if prediction == 1:
             return score_norm
