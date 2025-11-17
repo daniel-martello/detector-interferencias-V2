@@ -6,6 +6,25 @@ import numpy as np
 from scipy.signal import find_peaks
 from scipy.fft import rfft, rfftfreq
 
+def normalize_powers_array(powers):
+    """
+    Convierte cualquier array/lista/tupla con strings o floats,
+    reemplaza comas por puntos y devuelve un numpy array de floats.
+    """
+    # Convertir a lista para facilitar procesamiento
+    if isinstance(powers, np.ndarray):
+        powers = powers.tolist()
+
+    # Normalizar cada elemento
+    normalized = []
+    for item in powers:
+        if isinstance(item, str):
+            item = item.replace(",", ".")
+        normalized.append(float(item))
+
+    return np.array(normalized, dtype=float)
+
+
 class BellShapeRule(Rule):
 
     def __init__(self, threshold, center, left, right, name):
@@ -16,7 +35,7 @@ class BellShapeRule(Rule):
         self.right = right
 
     def apply(self, data) -> int:
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
         left = signal[self.left - 5:self.left+5]
         center = signal[self.center - 5:self.center + 5]
         right = signal[self.right - 5:self.right + 5]
@@ -38,7 +57,7 @@ class SpuriousRule(Rule):
         self.region = region
 
     def apply(self, data) -> int:
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
         signal_region = signal[self.region[0]:self.region[1]]
         comparison_point = np.max(signal[self.comparison_region[0]:self.comparison_region[1]])
         if np.max(signal_region) > comparison_point:
@@ -56,7 +75,7 @@ class PreTraiendModelRule(Rule):
         self.range = joblib.load(range_path)
 
     def apply(self, data) -> int:
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
         return self.model.predict(signal.reshape(1, -1))[0]
 
     def computeConfidence(self, signal, prediction) -> float:
@@ -80,7 +99,7 @@ class NoiseThresholdRule(Rule):
 
     def apply(self, data) -> int:
         noise_threshold = data["noise_threshold"]
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
         if np.max(signal) < noise_threshold:
             return 0
 
@@ -108,7 +127,7 @@ class PeakRule(Rule):
         self.db_threshold = db_threshold
 
     def apply(self, data) -> int:
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
 
         if len(signal) < self.long_window:
             return 1  # No hay suficientes datos para la ventana larga
@@ -143,7 +162,7 @@ class XGboostRule(Rule):
 
 
     def apply(self, data) -> int:
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
         normalized_signal = normalize_signal(signal)
         features = extract_morpho_features(normalized_signal)
         prediction = self.model.predict(features.reshape(1, -1))[0]
@@ -175,7 +194,8 @@ class IFRule(Rule):
         self.range = joblib.load(range_path)
 
     def apply(self, data) -> int:
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
+        
         normalized_signal = normalize_signal(signal)
         features = extract_morpho_features(normalized_signal)
 

@@ -1,4 +1,5 @@
 import numpy as np
+from back.src.enacom.prediction_pipeline.rule.rules import normalize_powers_array
 
 class Pipeline:
     def __init__(self, rules):
@@ -6,7 +7,7 @@ class Pipeline:
 
     def predict(self,data) -> (int,float):
         pred = 1
-        signal = np.array(data["powers"])
+        signal = normalize_powers_array(data["powers"])
         for rule in self.rules:
             prediction = rule.apply(data)
             pred = prediction
