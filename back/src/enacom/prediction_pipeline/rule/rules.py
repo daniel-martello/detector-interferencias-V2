@@ -24,6 +24,53 @@ def normalize_powers_array(powers):
 
     return np.array(normalized, dtype=float)
 
+class SymmetryRule(Rule):
+
+    def __init__(self, threshold=0.20):
+        super().__init__("symmetry")
+        self.threshold = threshold
+
+    def apply(self, data):
+        x = np.array(data["powers"], dtype=float)
+
+        mid = len(x) // 2
+        left = x[:mid]
+        right = x[mid:][::-1]
+
+        # normalización interna para comparar forma, no amplitud
+        left_n = (left - left.mean()) / (left.std() + 1e-9)
+        right_n = (right - right.mean()) / (right.std() + 1e-9)
+
+        rmse = np.sqrt(np.mean((left_n - right_n)**2))
+
+        passed = rmse < self.threshold
+
+        if passed:
+            return 1
+        else:
+            return -1
+
+
+
+    def computeConfidence(self, signal, prediction):
+        # confianza: qué tan lejos estoy del threshold
+        mid = len(signal) // 2
+        left = signal[:mid]
+        right = signal[mid:][::-1]
+
+        left_n = (left - left.mean()) / (left.std() + 1e-9)
+        right_n = (right - right.mean()) / (right.std() + 1e-9)
+
+        rmse = np.sqrt(np.mean((left_n - right_n)**2))
+
+        # mapea RMSE a un valor de 0 a 1
+        conf = 1 - min(rmse / (self.threshold*2), 1)
+
+        # si pred es ANOMALIA (-1)
+        if prediction == -1:
+            conf = 1 - conf
+
+        return round(conf, 2)
 
 class BellShapeRule(Rule):
 
@@ -105,6 +152,90 @@ class NoiseThresholdRule(Rule):
 
     def computeConfidence(self, signal, prediction) -> float:
         return 100
+
+class GaussianShapeRule(Rule):
+
+    GAUSS_A     = 0.8493945491954131
+    GAUSS_X0    = -0.005217929255529304
+    GAUSS_SIGMA = 0.7901617809341367
+    GAUSS_C     = 0.055984127546686316
+    N_POINTS    = 1024
+
+    def __init__(self, threshold_rmse=0.12):
+        super().__init__("gaussian_shape")
+        self.threshold_rmse = threshold_rmse
+
+    # -------------------------
+    # Helpers
+    # -------------------------
+
+    def normalize_signal(self, x):
+        mn, mx = np.min(x), np.max(x)
+        return (x - mn) / (mx - mn + 1e-12)
+
+    def reinterpolar(self, freqs, amps):
+        # normalizar amplitud
+        amps_norm = self.normalize_signal(amps)
+
+        # grilla uniforme
+        f_uniform = np.linspace(freqs.min(), freqs.max(), self.N_POINTS)
+
+        # interpolar sobre la grilla
+        amp_interp = np.interp(f_uniform, freqs, amps_norm)
+
+        return f_uniform, amp_interp
+
+    def gauss_global(self, xnorm):
+        return (self.GAUSS_A *
+                np.exp(-((xnorm - self.GAUSS_X0) ** 2) /
+                       (2 * (self.GAUSS_SIGMA ** 2))) +
+                self.GAUSS_C)
+
+
+    def apply(self, data):
+
+        freqs = np.array(data["freqs"], dtype=float)
+        powers = np.array(data["powers"], dtype=float)
+
+        # 1) Reinterpolar & normalizar amplitud
+        f_uniform, y_interp = self.reinterpolar(freqs, powers)
+
+        # 2) Normalizar eje X
+        x_norm = (f_uniform - f_uniform.mean()) / (f_uniform.std() + 1e-12)
+
+        # 3) Gaussiana esperada
+        y_gauss = self.gauss_global(x_norm)
+
+        # 4) RMSE
+        rmse = np.sqrt(np.mean((y_interp - y_gauss) ** 2))
+
+        # regla: “cuanto más cerca de Gauss, más normal”
+        passed = rmse < self.threshold_rmse
+
+        return passed, f"RMSE={rmse:.4f}", {"rmse": rmse}
+
+    def computeConfidence(self, data, prediction):
+
+        freqs = np.array(data["freqs"], dtype=float)
+        powers = np.array(data["powers"], dtype=float)
+
+        f_uniform, y_interp = self.reinterpolar(freqs, powers)
+        x_norm = (f_uniform - f_uniform.mean()) / (f_uniform.std() + 1e-12)
+        y_gauss = self.gauss_global(x_norm)
+
+        rmse = np.sqrt(np.mean((y_interp - y_gauss) ** 2))
+
+        # escalar RMSE a confianza
+        # si RMSE = 0 → conf = 1 (muy gaussian)
+        # si RMSE = threshold → conf = 0.5
+        # si RMSE > threshold*2 → conf = 0
+        conf = 1 - min(rmse / (self.threshold_rmse * 2), 1)
+
+        # inversión si es anomalía
+        if prediction == -1:
+            conf = 1 - conf
+
+        return round(conf * 100, 2)
 
 
 class PeakRule(Rule):

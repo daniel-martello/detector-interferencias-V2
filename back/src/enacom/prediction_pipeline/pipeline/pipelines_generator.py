@@ -1,7 +1,7 @@
 from pathlib import Path
 from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
 from back.src.enacom.prediction_pipeline.rule.rules import BellShapeRule, SpuriousRule, PreTraiendModelRule, \
-    NoiseThresholdRule, PeakRule, XGboostRule, IFRule
+    NoiseThresholdRule, PeakRule, XGboostRule, IFRule, SymmetryRule, GaussianShapeRule
 
 API_DIR = Path(__file__).resolve().parent
 STATIC_LIVE_DIR = API_DIR / "static" / "live"
@@ -39,6 +39,8 @@ def get_fm_250_pipeline():
     rules = [
         NoiseThresholdRule(),
         PeakRule("peak rule"),
+        SymmetryRule("symmetry rule"),
+        GaussianShapeRule(),
         PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH, name="isolation forest rule"),
        # XGboostRule(model_path=FM_250_XGBOOST_MODEL_PATH, range_path=FM_250_XGBOOST_RANGE_PATH, name="XGBOOST"),
        # IFRule(model_path=FM_250_MODEL_PATH, range_path=FM_250_RANGE_PATH, name="Isolation Forest")
