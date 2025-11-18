@@ -39,7 +39,7 @@ def get_fm_250_pipeline():
     rules = [
         NoiseThresholdRule(),
         PeakRule("peak rule"),
-        SymmetryRule("symmetry rule"),
+        SymmetryRule(),
         GaussianShapeRule(),
         PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH, name="isolation forest rule"),
        # XGboostRule(model_path=FM_250_XGBOOST_MODEL_PATH, range_path=FM_250_XGBOOST_RANGE_PATH, name="XGBOOST"),

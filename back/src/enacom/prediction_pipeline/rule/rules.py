@@ -212,7 +212,10 @@ class GaussianShapeRule(Rule):
         # regla: “cuanto más cerca de Gauss, más normal”
         passed = rmse < self.threshold_rmse
 
-        return passed, f"RMSE={rmse:.4f}", {"rmse": rmse}
+        if passed:
+            return 1
+        else:
+            return -1
 
     def computeConfidence(self, data, prediction):
 
