@@ -17,9 +17,6 @@ FM_250_XGBOOST_MODEL_PATH = API_DIR / "xgboost_model.joblib"
 FM_250_XGBOOST_RANGE_PATH = API_DIR / "xgboost_range.joblib"
 
 def get_fm_pipeline():
-    bell = BellShapeRule(1, 822, 494, 1150,"bell shape rule"),
-    s1 = SpuriousRule([820, 824], [490, 500],"spurious rule 1"),
-    s2 = SpuriousRule([820, 824], [1148, 1152],"spurious rule 2"),
     rules = [
         NoiseThresholdRule(),
         PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH,name="isolation forest rule")
@@ -27,8 +24,6 @@ def get_fm_pipeline():
     return Pipeline(rules)
 
 def get_sma_pipeline():
-    s1 = SpuriousRule([1050, 1052], [0, 527],"spurious rule 1"),
-    s2 = SpuriousRule([1050, 1052], [1576, 2100],"spurious rule 2"),
     rules = [
         NoiseThresholdRule(),
         PreTraiendModelRule(model_path=SMA_MODEL_PATH, range_path=SMA_RANGE_PATH,name="sma isolation forest rule")
