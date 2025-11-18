@@ -12,5 +12,5 @@ export interface DataItem {
     mode: string;
   };
   imageUrl: string;
-  description: string;
+  detection_rule: string;
 }

@@ -57,6 +57,7 @@ export const WebSocketTab: React.FC = () => {
           })(),
           noiseThreshold: msg.noiseThreshold,
           mode: msg.mode,
+          detection_rule: msg.rule,
         },
         imageUrl: imageUrl,
         description: "Datos del sensor en vivo",
@@ -93,6 +94,7 @@ export const WebSocketTab: React.FC = () => {
         prediction: item.type,
         sensor: item.metadata.sensor,
         confidence: item.metadata.confidence,
+        rule_name: item.detection_rule,
       });
 
       if (error) {

@@ -79,7 +79,7 @@ def on_message(client, userdata, msg, loop):
     if pred != "Piso de ruido":
         handle_upload_to_drive(confidence, data, png, pred)
 
-    asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence,sensor_name), state.loop)
+    asyncio.run_coroutine_threadsafe(main.broadcast(pred,data, png, confidence,sensor_name,rule), state.loop)
 
 
 
