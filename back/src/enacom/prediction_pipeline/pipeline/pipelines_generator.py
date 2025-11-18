@@ -1,6 +1,6 @@
 from pathlib import Path
 from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
-from back.src.enacom.prediction_pipeline.rule.rules import BellShapeRule, SpuriousRule, PreTraiendModelRule, \
+from back.src.enacom.prediction_pipeline.rule.rules import  PreTraiendModelRule, \
     NoiseThresholdRule, PeakRule, XGboostRule, IFRule, SymmetryRule, GaussianShapeRule
 
 API_DIR = Path(__file__).resolve().parent
