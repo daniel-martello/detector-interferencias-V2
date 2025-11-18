@@ -72,47 +72,8 @@ class SymmetryRule(Rule):
 
         return round(conf, 2)
 
-class BellShapeRule(Rule):
-
-    def __init__(self, threshold, center, left, right, name):
-        super().__init__(name)
-        self.threshold = threshold
-        self.center = center
-        self.left = left
-        self.right = right
-
-    def apply(self, data) -> int:
-        signal = normalize_powers_array(data["powers"])
-        left = signal[self.left - 5:self.left+5]
-        center = signal[self.center - 5:self.center + 5]
-        right = signal[self.right - 5:self.right + 5]
-        mean_left, mean_center, mean_right = np.mean(left), np.mean(center), np.mean(right)
-
-        if (mean_center - mean_left > self.threshold) and (mean_center - mean_right > self.threshold):
-            return 1
-        return -1
-
-    def computeConfidence(self, signal, prediction) -> float:
-        return 100
 
 
-class SpuriousRule(Rule):
-
-    def __init__(self, comparison_region, region, name):
-        super().__init__(name)
-        self.comparison_region = comparison_region
-        self.region = region
-
-    def apply(self, data) -> int:
-        signal = normalize_powers_array(data["powers"])
-        signal_region = signal[self.region[0]:self.region[1]]
-        comparison_point = np.max(signal[self.comparison_region[0]:self.comparison_region[1]])
-        if np.max(signal_region) > comparison_point:
-            return -1
-        return 1
-
-    def computeConfidence(self, signal, prediction) -> float:
-        return 100
 
 class PreTraiendModelRule(Rule):
 
