@@ -11,8 +11,8 @@ IF_MODEL_PATH = API_DIR / "fm_2.joblib"
 SMA_MODEL_PATH = API_DIR / "sma_2.joblib"
 FM_RANGE_PATH = API_DIR / "fm_score_range.pkl"
 SMA_RANGE_PATH = API_DIR / "sma_score_range.pkl"
-FM_250_MODEL_PATH = API_DIR / "isolation_forest.joblib"
-FM_250_RANGE_PATH = API_DIR / "isolation_forest_range.joblib"
+FM_250_MODEL_PATH = API_DIR / "FM_250 (1).joblib"
+FM_250_RANGE_PATH = API_DIR / "FM_250_range (1).joblib"
 FM_250_XGBOOST_MODEL_PATH = API_DIR / "xgboost_model.joblib"
 FM_250_XGBOOST_RANGE_PATH = API_DIR / "xgboost_range.joblib"
 
@@ -39,7 +39,8 @@ def get_fm_250_pipeline():
     rules = [
         NoiseThresholdRule(),
         PeakRule("peak rule"),
-        XGboostRule(model_path=FM_250_XGBOOST_MODEL_PATH, range_path=FM_250_XGBOOST_RANGE_PATH, name="XGBOOST"),
-        IFRule(model_path=FM_250_MODEL_PATH, range_path=FM_250_RANGE_PATH, name="Isolation Forest")
+        PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH, name="isolation forest rule"),
+       # XGboostRule(model_path=FM_250_XGBOOST_MODEL_PATH, range_path=FM_250_XGBOOST_RANGE_PATH, name="XGBOOST"),
+       # IFRule(model_path=FM_250_MODEL_PATH, range_path=FM_250_RANGE_PATH, name="Isolation Forest")
     ]
     return Pipeline(rules)
