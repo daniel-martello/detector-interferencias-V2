@@ -316,7 +316,7 @@ class OscillatoryInterferenceRule(Rule):
     
     def __init__(self, 
                  min_oscillations=5,
-                 periodicity_threshold=0.18,
+                 periodicity_threshold=0.17,
                  roughness_ratio_threshold=1.9,
                  valley_prominence=0.05,
                  spacing_cv_threshold=0.5,
@@ -411,12 +411,21 @@ class OscillatoryInterferenceRule(Rule):
         # O si hay periodicidad clara con otros indicadores
         many_valleys = n_valleys >= self.many_valleys_threshold
         
-        # Evidencia fuerte: periodicidad clara O muchos valles (20+) con rugosidad alta
-        # Para el caso de muchos valles (20+), requerir también rugosidad alta Y que no sea demasiado irregular
-        very_many_valleys = n_valleys >= 20
+        # Evidencia fuerte: periodicidad clara O muchos valles (15+) con rugosidad alta
+        # Reducir el umbral de "muchos valles" de 20 a 15 para detectar más casos
+        # También considerar casos con 12+ valles si tienen rugosidad muy alta (>2.0)
+        very_many_valleys = n_valleys >= 15
+        many_valleys_with_high_roughness = n_valleys >= 12 and has_high_roughness
+        
         # Si hay muchos valles pero el espaciado es muy irregular (CV alto), puede ser ruido normal
-        spacing_not_too_irregular = not has_regular_spacing or (n_valleys >= 3 and np.std(np.diff(valleys)) / (np.mean(np.diff(valleys)) + 1e-9) < 0.9) if n_valleys >= 3 else True
-        strong_evidence = has_periodicity or (very_many_valleys and has_high_roughness and spacing_not_too_irregular)
+        spacing_not_too_irregular = True
+        if n_valleys >= 3:
+            valley_distances = np.diff(valleys)
+            cv = np.std(valley_distances) / (np.mean(valley_distances) + 1e-9)
+            spacing_not_too_irregular = cv < 0.9
+        
+        # Evidencia fuerte: periodicidad O muchos valles con rugosidad alta
+        strong_evidence = has_periodicity or (very_many_valleys and has_high_roughness) or many_valleys_with_high_roughness
         
         # Si hay evidencia fuerte, requerir solo 2 indicadores
         # Si no hay evidencia fuerte, requerir 3 indicadores
