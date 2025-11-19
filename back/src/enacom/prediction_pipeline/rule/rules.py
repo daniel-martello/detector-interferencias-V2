@@ -434,12 +434,20 @@ class OscillatoryInterferenceRule(Rule):
         # Si hay periodicidad alta y muchos valles, usar umbral de rugosidad más flexible (1.7 en lugar de 1.9)
         has_moderate_roughness = roughness_ratio_value > 1.7
         
+        # Periodicidad muy alta (>0.22) es un indicador muy fuerte de interferencia oscilatoria
+        very_high_periodicity = max_spectral_peak > 0.22
+        some_valleys = n_valleys >= 9  # Al menos algunos valles
+        
         # Evidencia fuerte: 
         # 1. Periodicidad CON rugosidad alta (1.9+)
-        # 2. Periodicidad CON muchos valles (15+) Y rugosidad moderada (1.7+) - caso especial
-        # 3. Muchos valles (15+) con rugosidad alta
-        # 4. 12+ valles con rugosidad muy alta
+        # 2. Periodicidad CON rugosidad moderada (1.7+) - caso especial para periodicidad alta
+        # 3. Periodicidad muy alta (>0.22) CON algunos valles (9+) - caso especial
+        # 4. Periodicidad CON muchos valles (15+) Y rugosidad moderada (1.7+)
+        # 5. Muchos valles (15+) con rugosidad alta
+        # 6. 12+ valles con rugosidad muy alta
         strong_evidence = (has_periodicity and has_high_roughness) or \
+                         (has_periodicity and has_moderate_roughness) or \
+                         (very_high_periodicity and some_valleys) or \
                          (has_periodicity and very_many_valleys and has_moderate_roughness) or \
                          (very_many_valleys and has_high_roughness) or \
                          many_valleys_with_high_roughness
