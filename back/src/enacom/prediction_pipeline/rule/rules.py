@@ -411,21 +411,38 @@ class OscillatoryInterferenceRule(Rule):
         # O si hay periodicidad clara con otros indicadores
         many_valleys = n_valleys >= self.many_valleys_threshold
         
-        # Evidencia fuerte: periodicidad clara O muchos valles (15+) con rugosidad alta
+        # Evidencia fuerte: periodicidad clara CON rugosidad alta O muchos valles (15+) con rugosidad alta
         # Reducir el umbral de "muchos valles" de 20 a 15 para detectar más casos
         # También considerar casos con 12+ valles si tienen rugosidad muy alta (>2.0)
         very_many_valleys = n_valleys >= 15
         many_valleys_with_high_roughness = n_valleys >= 12 and has_high_roughness
         
-        # Si hay muchos valles pero el espaciado es muy irregular (CV alto), puede ser ruido normal
-        spacing_not_too_irregular = True
-        if n_valleys >= 3:
-            valley_distances = np.diff(valleys)
-            cv = np.std(valley_distances) / (np.mean(valley_distances) + 1e-9)
-            spacing_not_too_irregular = cv < 0.9
+        # Calcular rugosidad para usar umbral más flexible
+        window_size = len(signal_norm) // 4
+        roughness_ratio_value = 0
+        if window_size > 10:
+            local_roughness = []
+            for i in range(0, len(signal_norm) - window_size, window_size // 2):
+                window = signal_norm[i:i+window_size]
+                roughness = np.sum(np.abs(np.diff(window))) / len(window)
+                local_roughness.append(roughness)
+            if len(local_roughness) > 0:
+                global_roughness = np.sum(np.abs(np.diff(signal_norm))) / len(signal_norm)
+                max_local_roughness = np.max(local_roughness)
+                roughness_ratio_value = max_local_roughness / (global_roughness + 1e-9)
         
-        # Evidencia fuerte: periodicidad O muchos valles con rugosidad alta
-        strong_evidence = has_periodicity or (very_many_valleys and has_high_roughness) or many_valleys_with_high_roughness
+        # Si hay periodicidad alta y muchos valles, usar umbral de rugosidad más flexible (1.7 en lugar de 1.9)
+        has_moderate_roughness = roughness_ratio_value > 1.7
+        
+        # Evidencia fuerte: 
+        # 1. Periodicidad CON rugosidad alta (1.9+)
+        # 2. Periodicidad CON muchos valles (15+) Y rugosidad moderada (1.7+) - caso especial
+        # 3. Muchos valles (15+) con rugosidad alta
+        # 4. 12+ valles con rugosidad muy alta
+        strong_evidence = (has_periodicity and has_high_roughness) or \
+                         (has_periodicity and very_many_valleys and has_moderate_roughness) or \
+                         (very_many_valleys and has_high_roughness) or \
+                         many_valleys_with_high_roughness
         
         # Si hay evidencia fuerte, requerir solo 2 indicadores
         # Si no hay evidencia fuerte, requerir 3 indicadores
