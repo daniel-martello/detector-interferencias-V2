@@ -304,6 +304,188 @@ class IFRule(Rule):
 
         return round(confidence * 100, 2)
 
+class OscillatoryInterferenceRule(Rule):
+    """
+    Detecta interferencias oscilatorias repetitivas en cualquier parte de la señal.
+    Este tipo de interferencia se caracteriza por:
+    - Patrones oscilatorios repetitivos con "dientes" hacia abajo
+    - Alta periodicidad en el espectro de frecuencias
+    - Valles repetitivos con espaciado regular
+    - Cambios bruscos y repetitivos en la señal
+    """
+    
+    def __init__(self, 
+                 min_oscillations=5,
+                 periodicity_threshold=0.17,
+                 roughness_ratio_threshold=1.9,
+                 valley_prominence=0.05,
+                 spacing_cv_threshold=0.5,
+                 many_valleys_threshold=15):
+        super().__init__("oscillatory_interference")
+        self.min_oscillations = min_oscillations
+        self.periodicity_threshold = periodicity_threshold
+        self.roughness_ratio_threshold = roughness_ratio_threshold
+        self.valley_prominence = valley_prominence
+        self.spacing_cv_threshold = spacing_cv_threshold
+        self.many_valleys_threshold = many_valleys_threshold
+    
+    def apply(self, data) -> int:
+        signal = normalize_powers_array(data["powers"])
+        
+        if len(signal) < 50:
+            return 1  # Señal muy corta, no se puede analizar
+        
+        # Normalizar la señal para análisis
+        signal_norm = normalize_signal(signal)
+        
+        # Método 1: Detectar periodicidad usando FFT en toda la señal
+        fft_vals = np.abs(rfft(signal_norm))
+        fft_vals = fft_vals / (np.sum(fft_vals) + 1e-9)
+        
+        # Buscar picos en el espectro (excluyendo DC)
+        if len(fft_vals) > 1:
+            spectral_peaks, props = find_peaks(fft_vals[1:], prominence=0.01)
+            # Si hay picos significativos en el espectro, indica periodicidad
+            max_spectral_peak = np.max(fft_vals[1:]) if len(fft_vals) > 1 else 0
+            has_periodicity = max_spectral_peak > self.periodicity_threshold
+        else:
+            has_periodicity = False
+        
+        # Método 2: Detectar valles (picos negativos) repetitivos en toda la señal
+        # Invertir la señal para detectar valles como picos
+        inverted = -signal_norm
+        valleys, valley_props = find_peaks(inverted, prominence=self.valley_prominence)
+        
+        # Contar valles significativos
+        n_valleys = len(valleys)
+        has_repetitive_valleys = n_valleys >= self.min_oscillations
+        
+        # Método 3: Analizar regularidad en el espaciado de valles
+        # Si los valles están espaciados de manera regular, es más probable que sea una interferencia
+        has_regular_spacing = False
+        if n_valleys >= 3:
+            valley_distances = np.diff(valleys)
+            if len(valley_distances) > 0:
+                # Coeficiente de variación: si es bajo, los valles están espaciados regularmente
+                cv = np.std(valley_distances) / (np.mean(valley_distances) + 1e-9)
+                has_regular_spacing = cv < self.spacing_cv_threshold
+        
+        # Método 4: Comparar rugosidad local vs global
+        # Dividir la señal en ventanas y buscar regiones con alta rugosidad
+        window_size = len(signal_norm) // 4
+        if window_size > 10:
+            local_roughness = []
+            for i in range(0, len(signal_norm) - window_size, window_size // 2):
+                window = signal_norm[i:i+window_size]
+                roughness = np.sum(np.abs(np.diff(window))) / len(window)
+                local_roughness.append(roughness)
+            
+            if len(local_roughness) > 0:
+                global_roughness = np.sum(np.abs(np.diff(signal_norm))) / len(signal_norm)
+                max_local_roughness = np.max(local_roughness)
+                # Si alguna región local es significativamente más rugosa que el promedio global
+                has_high_roughness = max_local_roughness > global_roughness * self.roughness_ratio_threshold
+            else:
+                has_high_roughness = False
+        else:
+            has_high_roughness = False
+        
+        # Método 5: Análisis de la segunda derivada (cambios bruscos repetitivos)
+        dx = np.diff(signal_norm)
+        d2x = np.diff(dx)
+        # Contar cambios bruscos (segunda derivada alta)
+        abrupt_changes = np.sum(np.abs(d2x) > np.std(d2x) * 2)
+        has_abrupt_changes = abrupt_changes > len(d2x) * 0.1  # Más del 10% de cambios bruscos
+        
+        # Combinar evidencia: si hay múltiples indicadores, es una interferencia oscilatoria
+        evidence_count = sum([
+            has_periodicity,
+            has_repetitive_valleys,
+            has_regular_spacing,
+            has_high_roughness,
+            has_abrupt_changes
+        ])
+        
+        # Si hay muchos valles repetitivos, es una señal fuerte de interferencia oscilatoria
+        # Ajustar la lógica: si hay muchos valles (>= many_valleys_threshold) y al menos 2 indicadores más
+        # O si hay periodicidad clara con otros indicadores
+        many_valleys = n_valleys >= self.many_valleys_threshold
+        
+        # Evidencia fuerte: periodicidad clara O muchos valles (15+) con rugosidad alta
+        # Reducir el umbral de "muchos valles" de 20 a 15 para detectar más casos
+        # También considerar casos con 12+ valles si tienen rugosidad muy alta (>2.0)
+        very_many_valleys = n_valleys >= 15
+        many_valleys_with_high_roughness = n_valleys >= 12 and has_high_roughness
+        
+        # Si hay muchos valles pero el espaciado es muy irregular (CV alto), puede ser ruido normal
+        spacing_not_too_irregular = True
+        if n_valleys >= 3:
+            valley_distances = np.diff(valleys)
+            cv = np.std(valley_distances) / (np.mean(valley_distances) + 1e-9)
+            spacing_not_too_irregular = cv < 0.9
+        
+        # Evidencia fuerte: periodicidad O muchos valles con rugosidad alta
+        strong_evidence = has_periodicity or (very_many_valleys and has_high_roughness) or many_valleys_with_high_roughness
+        
+        # Si hay evidencia fuerte, requerir solo 2 indicadores
+        # Si no hay evidencia fuerte, requerir 3 indicadores
+        required_evidence = 2 if strong_evidence else 3
+        
+        if evidence_count >= required_evidence:
+            return -1
+        
+        return 1
+    
+    def computeConfidence(self, signal, prediction) -> float:
+        if prediction == 1:
+            return 100.0
+        
+        # Calcular confianza basada en la fuerza de los indicadores
+        signal_norm = normalize_signal(signal)
+        
+        if len(signal_norm) < 20:
+            return 50.0
+        
+        # Calcular métricas en toda la señal
+        fft_vals = np.abs(rfft(signal_norm))
+        fft_vals = fft_vals / (np.sum(fft_vals) + 1e-9)
+        max_spectral_peak = np.max(fft_vals[1:]) if len(fft_vals) > 1 else 0
+        
+        inverted = -signal_norm
+        valleys, valley_props = find_peaks(inverted, prominence=self.valley_prominence)
+        n_valleys = len(valleys)
+        
+        # Calcular rugosidad global y local
+        global_roughness = np.sum(np.abs(np.diff(signal_norm))) / len(signal_norm)
+        window_size = len(signal_norm) // 4
+        max_local_roughness = global_roughness
+        if window_size > 10:
+            for i in range(0, len(signal_norm) - window_size, window_size // 2):
+                window = signal_norm[i:i+window_size]
+                roughness = np.sum(np.abs(np.diff(window))) / len(window)
+                max_local_roughness = max(max_local_roughness, roughness)
+        
+        roughness_ratio = max_local_roughness / (global_roughness + 1e-9)
+        
+        # Regularidad del espaciado de valles
+        spacing_regularity = 0.0
+        if n_valleys >= 3:
+            valley_distances = np.diff(valleys)
+            if len(valley_distances) > 0:
+                cv = np.std(valley_distances) / (np.mean(valley_distances) + 1e-9)
+                spacing_regularity = max(0, 1.0 - cv / 0.3)  # 1.0 si CV=0, 0 si CV>=0.3
+        
+        # Normalizar métricas a 0-1
+        periodicity_score = min(max_spectral_peak / self.periodicity_threshold, 2.0) / 2.0
+        valleys_score = min(n_valleys / (self.min_oscillations * 2), 1.0)
+        roughness_score = min((roughness_ratio - 1.0) / (self.roughness_ratio_threshold - 1.0), 1.0)
+        
+        # Confianza promedio (incluyendo regularidad de espaciado)
+        confidence = (periodicity_score + valleys_score + roughness_score + spacing_regularity) / 4.0
+        confidence = max(0.5, min(1.0, confidence))  # Clamp entre 0.5 y 1.0
+        
+        return round(confidence * 100, 2)
+
 def normalize_signal(x):
         min_val = np.min(x)
         max_val = np.max(x)
