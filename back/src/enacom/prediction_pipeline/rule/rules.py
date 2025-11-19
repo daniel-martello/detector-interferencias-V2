@@ -74,8 +74,8 @@ class SymmetryRule(Rule):
 
 class HighestPointInMiddleRule(Rule):
 
-    def _init_(self, window=200):
-        super()._init_("highest_point_middle")
+    def __init__(self, window=200):
+        super().__init__("highest_point_middle")
         self.window = window
 
     def apply(self, data) -> int:
