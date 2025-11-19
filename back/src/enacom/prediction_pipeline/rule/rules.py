@@ -191,7 +191,7 @@ class PeakRule(Rule):
     Esto detecta "colinas" y "regiones" elevadas, no solo picos agudos.
     """
 
-    def __init__(self, name, short_window=5, long_window=50, db_threshold=10.0):
+    def __init__(self, name, short_window=5, long_window=50, db_threshold=8.0):
         # Ventana corta para detectar el pico (tu idea de 5)
         super().__init__(name)
         self.short_window = short_window
