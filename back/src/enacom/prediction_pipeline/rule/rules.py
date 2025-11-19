@@ -122,7 +122,7 @@ class GaussianShapeRule(Rule):
     GAUSS_C     = 0.055984127546686316
     N_POINTS    = 1024
 
-    def __init__(self, threshold_rmse=0.22):
+    def __init__(self, threshold_rmse=0.25):
         super().__init__("gaussian_shape")
         self.threshold_rmse = threshold_rmse
 
