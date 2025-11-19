@@ -84,6 +84,8 @@ export const WebSocketTab: React.FC = () => {
       return;
     }
 
+    console.log("Item completo:", item);
+
     try {
       const { error } = await supabase.from("prediccion").insert({
         date: item.timestamp.toISOString(),
