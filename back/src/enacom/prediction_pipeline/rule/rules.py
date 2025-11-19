@@ -178,28 +178,9 @@ class GaussianShapeRule(Rule):
         else:
             return -1
 
-    def computeConfidence(self, data, prediction):
+    def computeConfidence(self, signal, prediction):
 
-        freqs = np.array(data["freqs"], dtype=float)
-        powers = np.array(data["powers"], dtype=float)
-
-        f_uniform, y_interp = self.reinterpolar(freqs, powers)
-        x_norm = (f_uniform - f_uniform.mean()) / (f_uniform.std() + 1e-12)
-        y_gauss = self.gauss_global(x_norm)
-
-        rmse = np.sqrt(np.mean((y_interp - y_gauss) ** 2))
-
-        # escalar RMSE a confianza
-        # si RMSE = 0 → conf = 1 (muy gaussian)
-        # si RMSE = threshold → conf = 0.5
-        # si RMSE > threshold*2 → conf = 0
-        conf = 1 - min(rmse / (self.threshold_rmse * 2), 1)
-
-        # inversión si es anomalía
-        if prediction == -1:
-            conf = 1 - conf
-
-        return round(conf * 100, 2)
+        return 100
 
 
 class PeakRule(Rule):
