@@ -72,6 +72,42 @@ class SymmetryRule(Rule):
 
         return round(conf, 2)
 
+class HighestPointInMiddleRule(Rule):
+
+    def _init_(self, window=200):
+        super()._init_("highest_point_middle")
+        self.window = window
+
+    def apply(self, data) -> int:
+        signal = normalize_powers_array(data["powers"])
+
+        # Índice del máximo real
+        idx_max = np.argmax(signal)
+
+        # Centro del espectro
+        mid = len(signal) // 2
+
+        # Ventana alrededor del centro
+        left = mid - self.window
+        right = mid + self.window
+
+        # Condición: pico dentro de la ventana central
+        passed = (left <= idx_max <= right)
+
+        return 1 if passed else -1
+
+    def computeConfidence(self, data, prediction) -> float:
+        signal = normalize_powers_array(data["powers"])
+        idx_max = np.argmax(signal)
+        mid = len(signal) // 2
+
+        dist = abs(idx_max - mid)
+        conf = max(0, 1 - dist / (len(signal) // 2))
+
+        if prediction == -1:
+            conf = 1 - conf
+
+        return round(conf * 100, 2)
 
 
 

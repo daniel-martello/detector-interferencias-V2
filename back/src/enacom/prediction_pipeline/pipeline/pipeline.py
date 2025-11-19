@@ -7,7 +7,7 @@ class Pipeline:
 
     def predict(self,data) -> (int,float):
         pred = 1
-        signal = normalize_powers_array(data["powers"])
+        signal = np.array(data["powers"])
         for rule in self.rules:
             prediction = rule.apply(data)
             pred = prediction
