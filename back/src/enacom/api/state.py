@@ -1,4 +1,4 @@
 # state.py
 clients = []
 loop = None
-sensors = []
+sensors = {}  # Dict: {sensor_id: sensor_name}

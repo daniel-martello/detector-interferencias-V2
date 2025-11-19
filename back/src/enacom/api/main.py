@@ -256,7 +256,8 @@ def list_all_plots():
 @app.get("/sensors")
 def list_sensors():
     """Obtener lista de todos los sensores conectados"""
-    return state.sensors
+    # Convertir dict a lista de objetos para mantener compatibilidad con el frontend
+    return [{"id": sensor_id, "nombre": sensor_name} for sensor_id, sensor_name in state.sensors.items()]
 
 @app.get("/api/vercel-blob/list")
 async def list_vercel_blob_files(

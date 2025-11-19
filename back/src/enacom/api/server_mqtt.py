@@ -132,20 +132,16 @@ def save_txt_file(data, png_path):
 def handle_sensor_connection_or_disconnection(msg):
     data = json.loads(msg.payload.decode())
     print("Mensaje MQTT:", data["status"])
+    sensor_id = data["id"]
     if data["status"] == "disconnected":
-        state.sensors = [sensor for sensor in state.sensors if sensor["id"] != data["id"]]
-        print(f"Sensor {data['id']} desconectado y removido de la lista")
+        if sensor_id in state.sensors:
+            del state.sensors[sensor_id]
+            print(f"Sensor {sensor_id} desconectado y removido de la lista")
         return
     else:  # when status is connected
-        state.sensors.append({
-            "id": data["id"],
-            "nombre": data["name"]
-        })
-        print(f"Sensor {data['id']} ({data['name']}) conectado y agregado a la lista")
+        state.sensors[sensor_id] = data["name"]
+        print(f"Sensor {sensor_id} ({data['name']}) conectado y agregado a la lista")
         return
 
 def get_sensor_by_id(sensor_id):
-    for sensor in state.sensors:
-        if sensor["id"] == sensor_id:
-            return sensor["nombre"]
-    return None
+    return state.sensors.get(sensor_id)
