@@ -26,7 +26,7 @@ def normalize_powers_array(powers):
 
 class SymmetryRule(Rule):
 
-    def __init__(self, threshold=0.20):
+    def __init__(self, threshold=0.50):
         super().__init__("symmetry")
         self.threshold = threshold
 
