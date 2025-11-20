@@ -3,7 +3,7 @@ from scipy.ndimage import uniform_filter1d
 
 from back.src.enacom.prediction_pipeline.rule.rule_interface import Rule
 import numpy as np
-from scipy.signal import find_peaks
+from scipy.signal import find_peaks, savgol_filter
 from scipy.fft import rfft, rfftfreq
 
 def normalize_powers_array(powers):
