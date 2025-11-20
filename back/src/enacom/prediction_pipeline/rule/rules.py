@@ -72,6 +72,98 @@ class SymmetryRule(Rule):
 
         return round(conf, 2)
 
+class RippleRule(Rule):
+
+    def __init__(self,
+                 smooth_window=101,
+                 polyorder=3,
+                 prom_min=3.5,     # prominencia mínima para contar ripple
+                 min_peaks=6):     # cantidad mínima de picos prominentes
+        """
+        Detector de ripple basado EXCLUSIVAMENTE en:
+           - residuo (señal - tendencia suave)
+           - picos prominentes (find_peaks)
+        """
+
+        super().__init__("ripple_detector_peaks")
+
+        self.smooth_window = smooth_window
+        self.polyorder = polyorder
+        self.prom_min = prom_min
+        self.min_peaks = min_peaks
+
+
+    def detectar_ripple(self, y):
+        """
+        Devuelve:
+            ripple_detectado (True/False)
+            n_peaks (cantidad de picos prominentes)
+        """
+
+        y = np.array(y, dtype=float)
+        n = len(y)
+
+        # -----------------------------------
+        # 1) Suavizado Savitzky-Golay (envelope)
+        # -----------------------------------
+        win = self.smooth_window
+
+        # tamaño válido
+        if win >= n:
+            win = n - 1 if n % 2 == 0 else n
+        if win % 2 == 0:
+            win += 1
+
+        envelope = savgol_filter(y, win, self.polyorder)
+
+        # -----------------------------------
+        # 2) Residuo y valor absoluto
+        # -----------------------------------
+        resid = y - envelope
+        resid_abs = np.abs(resid)
+
+        # -----------------------------------
+        # 3) Detección de picos prominentes
+        # -----------------------------------
+        peaks, props = find_peaks(
+            resid_abs,
+            prominence=self.prom_min
+        )
+
+        n_peaks = len(peaks)
+
+        # -----------------------------------
+        # 4) Decisión basada SOLO en peaks
+        # -----------------------------------
+        hay_ripple = (n_peaks >= self.min_peaks)
+
+        return hay_ripple, n_peaks
+
+
+
+    def apply(self, data):
+        """
+        data:
+            {
+                "freqs": [...],
+                "powers": [...]
+            }
+        """
+
+        y = np.array(data["powers"], dtype=float)
+
+        ripple, n_peaks = self.detectar_ripple(y)
+
+        # anómala si hay ripple
+        if ripple:
+            return -1
+        else:
+            return 1
+
+
+    def computeConfidence(self, signal, prediction):
+        return 100
+
 class HighestPointInMiddleRule(Rule):
 
     def __init__(self, window=200):
