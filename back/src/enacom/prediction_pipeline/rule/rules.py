@@ -96,18 +96,8 @@ class HighestPointInMiddleRule(Rule):
 
         return 1 if passed else -1
 
-    def computeConfidence(self, data, prediction) -> float:
-        signal = normalize_powers_array(data["powers"])
-        idx_max = np.argmax(signal)
-        mid = len(signal) // 2
-
-        dist = abs(idx_max - mid)
-        conf = max(0, 1 - dist / (len(signal) // 2))
-
-        if prediction == -1:
-            conf = 1 - conf
-
-        return round(conf * 100, 2)
+    def computeConfidence(self, signal, prediction) -> float:
+        return 100
 
 
 
