@@ -78,7 +78,7 @@ class RippleRule(Rule):
                  smooth_window=101,
                  polyorder=3,
                  prom_min=3.5,     # prominencia mínima para contar ripple
-                 min_peaks=6):     # cantidad mínima de picos prominentes
+                 min_peaks=1):     # cantidad mínima de picos prominentes
         """
         Detector de ripple basado EXCLUSIVAMENTE en:
            - residuo (señal - tendencia suave)
