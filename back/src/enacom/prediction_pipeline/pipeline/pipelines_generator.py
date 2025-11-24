@@ -3,6 +3,7 @@ from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
 from back.src.enacom.prediction_pipeline.rule.rules import PreTraiendModelRule, \
     NoiseThresholdRule, PeakRule, XGboostRule, IFRule, SymmetryRule, GaussianShapeRule, \
     OscillatoryInterferenceRule, HighestPointInMiddleRule, RippleRule
+from back.src.enacom.prediction_pipeline.rule.modulated_sound_rules import StereoModulatedSilenceRule
 
 API_DIR = Path(__file__).resolve().parent
 STATIC_LIVE_DIR = API_DIR / "static" / "live"
@@ -33,6 +34,7 @@ def get_sma_pipeline():
 
 def get_fm_250_pipeline():
     rules = [
+        StereoModulatedSilenceRule(),
         NoiseThresholdRule(),
         PeakRule("peak rule"),
         #SymmetryRule(),

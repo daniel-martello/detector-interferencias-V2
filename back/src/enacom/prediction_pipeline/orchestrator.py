@@ -23,5 +23,7 @@ class PipelineOrchestrator:
             return "Normal"
         elif prediction == -1:
             return "Anomalia"
+        elif prediction == 2:
+            return "Estereo modulado en silencio"
         else:
             return "Piso de ruido"

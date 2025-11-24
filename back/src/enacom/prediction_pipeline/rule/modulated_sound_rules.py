@@ -639,7 +639,7 @@ class StereoModulatedSilenceRule(Rule):
         signal = normalize_powers_array(data["powers"])
         detected, metrics, _ = self.detector.detectar(signal)
         self._last_metrics = metrics
-        return -1 if detected else 1
+        return 2 if detected else 1
 
     def computeConfidence(self, signal, prediction) -> float:
         metrics = self._last_metrics
