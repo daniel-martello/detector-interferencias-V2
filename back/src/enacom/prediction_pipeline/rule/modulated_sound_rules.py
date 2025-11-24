@@ -23,9 +23,9 @@ class StereoModulatedSilenceDetector:
         self,
         smooth_window: int = 101,
         polyorder: int = 3,
-        prom_min: float = 5,
+        prom_min: float = 6,
         min_peaks: int = 3,
-        symmetry_threshold: float = 0.15,
+        symmetry_threshold: float = 0.09,
         spacing_cv_threshold: float = 0.25,
         spacing_regularity_threshold: float = 0.7,
         fixed_group_spacing: int = 50,
@@ -159,28 +159,58 @@ class StereoModulatedSilenceDetector:
     # ------------------------------------------------------------------
     # Simetría entre grupos
     # ------------------------------------------------------------------
-    def calcular_simetria_entre_grupos(self, grupos, signal_length):
+    def calcular_simetria_entre_grupos(self, grupos, signal_length, freqs=None):
         """
         Calcula la simetría basándose en el espaciado entre los centroides de cada grupo.
         Compara los espaciados entre centroides de grupos de la izquierda con los de la derecha.
+        Excluye grupos que están justo en el centro y valida que haya la misma cantidad de grupos
+        a izquierda y derecha. También valida que el espaciado entre grupos sea aproximadamente 19 kHz.
+
+        Args:
+            grupos: Lista de grupos de picos
+            signal_length: Longitud de la señal en muestras
+            freqs: Array de frecuencias (opcional, necesario para validar espaciado en kHz)
 
         Returns:
             symmetry_score: 0 = perfectamente simétrico, >0 = menos simétrico
             grupos_izquierda: Lista de grupos en la mitad izquierda (para visualización)
             grupos_derecha: Lista de grupos en la mitad derecha (para visualización)
+            spacing_khz: Espaciado promedio entre grupos en kHz (None si no se puede calcular)
         """
         n = signal_length
         mid = n // 2
+        # Tolerancia para considerar un grupo "en el centro": ±5% del largo de la señal
+        center_tolerance = n * 0.05
 
         if len(grupos) < 2:
-            return 1.0, [], []
+            return 1.0, [], [], None
 
         grupos_ordenados = sorted(grupos, key=lambda g: np.mean(g))
-        grupos_izq = [g for g in grupos_ordenados if np.mean(g) < mid]
-        grupos_der = [g for g in grupos_ordenados if np.mean(g) >= mid]
-
-        if len(grupos_izq) == 0 or len(grupos_der) == 0:
-            return 1.0, grupos_izq, grupos_der
+        
+        # Separar grupos: izquierda, centro, derecha
+        grupos_izq = []
+        grupos_centro = []
+        grupos_der = []
+        
+        for g in grupos_ordenados:
+            centroide = np.mean(g)
+            if abs(centroide - mid) <= center_tolerance:
+                # Grupo en el centro, no se cuenta para ningún lado
+                grupos_centro.append(g)
+            elif centroide < mid:
+                grupos_izq.append(g)
+            else:
+                grupos_der.append(g)
+        
+        # Validar que haya al menos 2 grupos (mínimo 1 a cada lado)
+        # y que haya la misma cantidad de grupos a izquierda y derecha
+        if len(grupos_izq) < 1 or len(grupos_der) < 1:
+            # Se requiere al menos 1 grupo a cada lado (mínimo 2 grupos)
+            return 1.0, grupos_izq, grupos_der, None
+        
+        if len(grupos_izq) != len(grupos_der):
+            # No hay simetría si las cantidades no coinciden
+            return 1.0, grupos_izq, grupos_der, None
 
         centroides_izq = [np.mean(g) for g in grupos_izq]
         centroides_der = [np.mean(g) for g in grupos_der]
@@ -198,14 +228,29 @@ class StereoModulatedSilenceDetector:
                     symmetry_score = abs(dist_izq_al_centro - dist_der_al_centro) / max(
                         dist_izq_al_centro, dist_der_al_centro
                     )
-                    return symmetry_score, grupos_izq, grupos_der
-            return 1.0, grupos_izq, grupos_der
+                    # Calcular espaciado en kHz si hay frecuencias
+                    spacing_khz = None
+                    if freqs is not None and len(freqs) == n:
+                        freq_min = np.min(freqs)
+                        freq_max = np.max(freqs)
+                        freq_range = freq_max - freq_min
+                        if freq_range > 1000:
+                            freq_resolution_khz = freq_range / n / 1000.0
+                        elif freq_range < 1:
+                            freq_resolution_khz = freq_range / n * 1000.0
+                        else:
+                            freq_resolution_khz = freq_range / n
+                        # Espaciado promedio entre el grupo izquierdo y derecho
+                        spacing_samples = (dist_izq_al_centro + dist_der_al_centro) / 2.0
+                        spacing_khz = spacing_samples * freq_resolution_khz
+                    return symmetry_score, grupos_izq, grupos_der, spacing_khz
+            return 1.0, grupos_izq, grupos_der, None
 
         espaciados_der_reflected = espaciados_der[::-1]
         min_len = min(len(espaciados_izq), len(espaciados_der_reflected))
 
         if min_len == 0:
-            return 1.0, grupos_izq, grupos_der
+            return 1.0, grupos_izq, grupos_der, None
 
         esp_promedio = (np.mean(espaciados_izq) + np.mean(espaciados_der_reflected)) / 2.0
 
@@ -217,13 +262,51 @@ class StereoModulatedSilenceDetector:
             diferencias = np.abs(espaciados_izq[:min_len] - espaciados_der_reflected[:min_len])
             symmetry_score = np.mean(diferencias) / (n + 1e-9)
 
-        return symmetry_score, grupos_izq, grupos_der
+        # Validar que el espaciado entre grupos sea aproximadamente 19 kHz
+        if freqs is not None and len(freqs) == n:
+            # Calcular resolución de frecuencia
+            freq_min = np.min(freqs)
+            freq_max = np.max(freqs)
+            freq_range = freq_max - freq_min
+            
+            # Detectar unidades y normalizar a kHz
+            # Si el rango es muy grande (> 1000), probablemente está en Hz
+            # Si el rango es pequeño (< 1), probablemente ya está en MHz
+            if freq_range > 1000:
+                # Está en Hz, convertir a kHz
+                freq_resolution_khz = freq_range / n / 1000.0
+            elif freq_range < 1:
+                # Está en MHz, convertir a kHz
+                freq_resolution_khz = freq_range / n * 1000.0
+            else:
+                # Asumir que ya está en kHz
+                freq_resolution_khz = freq_range / n
+            
+            # Calcular espaciado promedio en kHz
+            spacing_khz = esp_promedio * freq_resolution_khz
+            
+            # Validar que esté cerca de 19 kHz (tolerancia de ±2 kHz)
+            target_spacing = 19.0  # kHz
+            spacing_tolerance = 2.0  # kHz
+            if abs(spacing_khz - target_spacing) > spacing_tolerance:
+                # El espaciado no es de aproximadamente 19 kHz, no es estéreo
+                return 1.0, grupos_izq, grupos_der, spacing_khz
+        else:
+            spacing_khz = None
+
+        return symmetry_score, grupos_izq, grupos_der, spacing_khz
 
     # ------------------------------------------------------------------
     # Pipeline de detección
     # ------------------------------------------------------------------
-    def detectar(self, signal):
-        """Ejecuta el pipeline y retorna si se detectó el patrón junto con métricas."""
+    def detectar(self, signal, freqs=None):
+        """
+        Ejecuta el pipeline y retorna si se detectó el patrón junto con métricas.
+        
+        Args:
+            signal: Array de potencias
+            freqs: Array de frecuencias (opcional, necesario para validar espaciado de 19 kHz)
+        """
         signal = np.array(signal, dtype=float)
         n = len(signal)
 
@@ -282,18 +365,35 @@ class StereoModulatedSilenceDetector:
         es_equidistante = n_grupos > 0
 
         if n_grupos >= 2:
-            symmetry_score, grupos_izq, grupos_der = self.calcular_simetria_entre_grupos(grupos, n)
+            symmetry_score, grupos_izq, grupos_der, spacing_khz = self.calcular_simetria_entre_grupos(grupos, n, freqs)
             intermediate["grupos_izq"] = grupos_izq
             intermediate["grupos_der"] = grupos_der
+            # Identificar grupos en el centro para visualización
+            n = len(signal)
+            mid = n // 2
+            center_tolerance = n * 0.05
+            grupos_centro = [g for g in grupos if abs(np.mean(g) - mid) <= center_tolerance]
+            intermediate["grupos_centro"] = grupos_centro
         else:
             symmetry_score = self.calcular_simetria(peaks, n)
             grupos_izq = []
             grupos_der = []
+            spacing_khz = None
             intermediate["grupos_izq"] = grupos_izq
             intermediate["grupos_der"] = grupos_der
+            intermediate["grupos_centro"] = []
 
         es_simetrico = symmetry_score < self.symmetry_threshold
-        detectado = es_simetrico and es_equidistante
+        
+        # Validar que haya la misma cantidad de grupos a izquierda y derecha
+        grupos_balanceados = len(grupos_izq) == len(grupos_der)
+        
+        # Si hay solo 1 grupo de picos, no puede ser detectada como estéreo
+        if n_grupos == 1:
+            detectado = False
+        else:
+            # Solo detectar si es simétrico, equidistante Y tiene grupos balanceados
+            detectado = es_simetrico and es_equidistante and grupos_balanceados
 
         metrics = {
             "n_peaks": n_peaks,
@@ -303,9 +403,11 @@ class StereoModulatedSilenceDetector:
             "spacing_regularity": spacing_regularity,
             "es_simetrico": es_simetrico,
             "es_equidistante": es_equidistante,
+            "grupos_balanceados": grupos_balanceados,
             "detectado": detectado,
             "n_grupos_izq": len(grupos_izq),
             "n_grupos_der": len(grupos_der),
+            "spacing_khz": spacing_khz,
         }
         intermediate["metrics"] = metrics
 
@@ -583,6 +685,10 @@ class StereoModulatedSilenceDetector:
           Umbral reg.: {self.spacing_regularity_threshold}
           Estado: {'✓ EQUIDISTANTE' if metrics.get('es_equidistante', False) else '✗ NO EQUIDISTANTE'}
 
+        ESPACIADO ENTRE GRUPOS:
+          Espaciado promedio: {f"{metrics.get('spacing_khz', 0):.2f} kHz" if metrics.get('spacing_khz') is not None else 'N/A'}
+          {'(Objetivo: 19 kHz)' if metrics.get('spacing_khz') is not None else ''}
+
         {'='*40}
         RESULTADO: {'✓ DETECTADO' if metrics.get('detectado', False) else '✗ NO DETECTADO'}
         {'='*40}
@@ -602,8 +708,9 @@ class StereoModulatedSilenceDetector:
 
         if save_path:
             plt.savefig(save_path, dpi=150, bbox_inches="tight")
-
-        plt.show()
+            plt.close()  # Cerrar la figura para liberar memoria
+        else:
+            plt.show()
 
 
 class StereoModulatedSilenceRule(Rule):
@@ -617,7 +724,7 @@ class StereoModulatedSilenceRule(Rule):
         polyorder=3,
         prom_min=5,
         min_peaks=3,
-        symmetry_threshold=0.15,
+        symmetry_threshold=0.09,
         spacing_cv_threshold=0.25,
         spacing_regularity_threshold=0.7,
         fixed_group_spacing=50,
@@ -637,7 +744,11 @@ class StereoModulatedSilenceRule(Rule):
 
     def apply(self, data) -> int:
         signal = normalize_powers_array(data["powers"])
-        detected, metrics, _ = self.detector.detectar(signal)
+        # Obtener frecuencias si están disponibles (pasar sin convertir, la función detectar las manejará)
+        freqs = None
+        if "freqs" in data:
+            freqs = np.array(data["freqs"], dtype=float)
+        detected, metrics, _ = self.detector.detectar(signal, freqs)
         self._last_metrics = metrics
         return 2 if detected else 1
 
