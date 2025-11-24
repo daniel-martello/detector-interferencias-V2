@@ -355,24 +355,34 @@ class GaussianShapeRule(Rule):
         y_gauss = self.gauss_global(x_norm)
         rmse = np.sqrt(np.mean((y_interp - y_gauss) ** 2))
         
-        # Mapear RMSE a confianza (similar a SymmetryRule)
-        # RMSE muy bajo (< threshold) → alta confianza en normal
-        # RMSE muy alto (> threshold*2) → alta confianza en anómalo
-        if rmse < self.threshold_rmse:
-            # Normal: confianza aumenta cuando RMSE disminuye
-            conf = 1.0 - (rmse / self.threshold_rmse) * 0.4  # De 1.0 a 0.6
-        else:
-            # Anómalo: confianza aumenta cuando RMSE aumenta
-            excess_ratio = (rmse - self.threshold_rmse) / self.threshold_rmse
-            conf = 0.6 + min(excess_ratio, 1.0) * 0.4  # De 0.6 a 1.0
+        # Mapear RMSE a confianza según la predicción
+        if prediction == 1:  # Normal
+            # Cuando es normal, rmse < threshold_rmse
+            # Confianza alta cuando rmse está muy por debajo del threshold
+            # Confianza baja cuando rmse está cerca del threshold
+            if rmse < self.threshold_rmse:
+                # Normalizar: rmse de 0 a threshold → confianza de 1.0 a 0.6
+                ratio = rmse / self.threshold_rmse
+                conf = 1.0 - ratio * 0.4  # De 1.0 a 0.6
+            else:
+                # No debería pasar si prediction == 1, pero por seguridad
+                conf = 0.5
+        else:  # Anómalo (prediction == -1)
+            # Cuando es anómalo, rmse >= threshold_rmse
+            # Confianza alta cuando rmse está muy por encima del threshold
+            # Confianza baja cuando rmse está cerca del threshold
+            if rmse >= self.threshold_rmse:
+                # Normalizar: rmse de threshold a threshold*2 → confianza de 0.6 a 1.0
+                excess = rmse - self.threshold_rmse
+                excess_ratio = excess / self.threshold_rmse
+                conf = 0.6 + min(excess_ratio, 1.0) * 0.4  # De 0.6 a 1.0
+            else:
+                # No debería pasar si prediction == -1, pero por seguridad
+                conf = 0.5
         
-        # Invertir si prediction == 1 (normal)
-        if prediction == 1:
-            conf = 1.0 - conf
-        
+        # Asegurar un mínimo de confianza
         conf = max(0.5, min(1.0, conf))
         return round(conf * 100, 2)
-
 
 class PeakRule(Rule):
     """
@@ -433,24 +443,27 @@ class PeakRule(Rule):
         # Obtener la diferencia máxima
         max_diff = np.max(diff_db)
         
-        # Mapear max_diff a confianza
+        # Mapear max_diff a confianza (más determinante)
         # Si max_diff < threshold: confianza alta en normal (cuanto más bajo, más confianza)
         # Si max_diff >= threshold: confianza alta en anomalía (cuanto más alto, más confianza)
         if max_diff < self.db_threshold:
             # Normal: confianza aumenta cuando max_diff disminuye
-            # Normalizar: max_diff de 0 a threshold → confianza de 1.0 a 0.6
-            conf = 1.0 - (max_diff / self.db_threshold) * 0.4  # De 1.0 a 0.6
+            # Normalizar: max_diff de 0 a threshold → confianza de 1.0 a 0.75
+            # Usar función más agresiva para valores más altos
+            ratio = max_diff / self.db_threshold
+            conf = 1.0 - (ratio ** 0.5) * 0.25  # De 1.0 a 0.75, pero más rápido hacia 1.0
         else:
             # Anómalo: confianza aumenta cuando max_diff aumenta
-            # Normalizar: max_diff de threshold a threshold*2 → confianza de 0.6 a 1.0
-            excess_ratio = (max_diff - self.db_threshold) / self.db_threshold
-            conf = 0.6 + min(excess_ratio, 1.0) * 0.4  # De 0.6 a 1.0
+            # Normalizar: max_diff de threshold a threshold*1.5 → confianza de 0.75 a 1.0
+            excess_ratio = (max_diff - self.db_threshold) / (self.db_threshold * 0.5)
+            conf = 0.75 + min(excess_ratio, 1.0) * 0.25  # De 0.75 a 1.0
         
         # Invertir si prediction == 1 (normal)
         if prediction == 1:
             conf = 1.0 - conf
         
-        conf = max(0.5, min(1.0, conf))
+        # Aumentar el mínimo de confianza para ser más determinante
+        conf = max(0.7, min(1.0, conf))
         return round(conf * 100, 2)
 
 class XGboostRule(Rule):
@@ -484,7 +497,6 @@ class XGboostRule(Rule):
             return 1
         if prediction == 1:
             return -1
-
 
 class IFRule(Rule):
 
