@@ -355,27 +355,33 @@ class GaussianShapeRule(Rule):
         y_gauss = self.gauss_global(x_norm)
         rmse = np.sqrt(np.mean((y_interp - y_gauss) ** 2))
         
-        # Mapear RMSE a confianza según la predicción
+        # Mapear RMSE a confianza basado en la distancia al threshold
+        # La confianza refleja qué tan lejos está el RMSE del threshold
+        # Mayor distancia = mayor confianza, cerca del threshold = menor confianza
+        
         if prediction == 1:  # Normal
             # Cuando es normal, rmse < threshold_rmse
-            # Confianza alta cuando rmse está muy por debajo del threshold
-            # Confianza baja cuando rmse está cerca del threshold
+            # Distancia desde el threshold: cuanto mayor la distancia, mayor la confianza
             if rmse < self.threshold_rmse:
-                # Normalizar: rmse de 0 a threshold → confianza de 1.0 a 0.6
-                ratio = rmse / self.threshold_rmse
-                conf = 1.0 - ratio * 0.4  # De 1.0 a 0.6
+                distance_from_threshold = self.threshold_rmse - rmse
+                # Normalizar: distancia de 0 a threshold → confianza de 0.5 a 1.0
+                # Cuando rmse está muy cerca del threshold (distancia pequeña) → confianza baja
+                # Cuando rmse está muy lejos del threshold (distancia grande) → confianza alta
+                distance_ratio = distance_from_threshold / self.threshold_rmse
+                conf = 0.5 + distance_ratio * 0.5  # De 0.5 a 1.0
             else:
                 # No debería pasar si prediction == 1, pero por seguridad
                 conf = 0.5
         else:  # Anómalo (prediction == -1)
             # Cuando es anómalo, rmse >= threshold_rmse
-            # Confianza alta cuando rmse está muy por encima del threshold
-            # Confianza baja cuando rmse está cerca del threshold
+            # Distancia desde el threshold: cuanto mayor la distancia, mayor la confianza
             if rmse >= self.threshold_rmse:
-                # Normalizar: rmse de threshold a threshold*2 → confianza de 0.6 a 1.0
-                excess = rmse - self.threshold_rmse
-                excess_ratio = excess / self.threshold_rmse
-                conf = 0.6 + min(excess_ratio, 1.0) * 0.4  # De 0.6 a 1.0
+                distance_from_threshold = rmse - self.threshold_rmse
+                # Normalizar: distancia de 0 a threshold → confianza de 0.5 a 1.0
+                # Cuando rmse está muy cerca del threshold (distancia pequeña) → confianza baja
+                # Cuando rmse está muy lejos del threshold (distancia grande) → confianza alta
+                distance_ratio = distance_from_threshold / self.threshold_rmse
+                conf = 0.5 + min(distance_ratio, 1.0) * 0.5  # De 0.5 a 1.0
             else:
                 # No debería pasar si prediction == -1, pero por seguridad
                 conf = 0.5
