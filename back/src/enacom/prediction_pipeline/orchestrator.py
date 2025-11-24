@@ -19,7 +19,7 @@ class PipelineOrchestrator:
         return self.map_prediction_result(prediction), confidence, rule
 
     def map_prediction_result(self,prediction) -> string:
-        if prediction == 1:
+        if prediction == 1 or prediction == 2:
             return "Normal"
         elif prediction == -1:
             return "Anomalia"
