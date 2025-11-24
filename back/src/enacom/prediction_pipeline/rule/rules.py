@@ -162,7 +162,54 @@ class RippleRule(Rule):
 
 
     def computeConfidence(self, signal, prediction):
-        return 100
+        """
+        Calcula la confianza basándose en:
+        - Cantidad de picos detectados
+        - Prominencia promedio de los picos
+        """
+        y = np.array(signal, dtype=float)
+        n = len(y)
+        
+        # Recalcular el ripple para obtener los picos y sus propiedades
+        win = self.smooth_window
+        if win >= n:
+            win = n - 1 if n % 2 == 0 else n
+        if win % 2 == 0:
+            win += 1
+        
+        envelope = savgol_filter(y, win, self.polyorder)
+        resid = y - envelope
+        resid_abs = np.abs(resid)
+        
+        # Obtener picos con sus propiedades (incluyendo prominencia)
+        peaks, props = find_peaks(
+            resid_abs,
+            prominence=self.prom_min
+        )
+        
+        n_peaks = len(peaks)
+        prominences = props.get("prominence", [])
+        mean_prominence = np.mean(prominences) if len(prominences) > 0 else 0
+        
+        # Calcular confianza basada en cantidad de picos y prominencia
+        # Normalizar la cantidad de picos (asumiendo que 5+ picos es muy confiable)
+        peaks_score = min(n_peaks / 5.0, 1.0)
+        
+        # Normalizar la prominencia promedio (asumiendo que prom_min*2 es muy confiable)
+        prom_score = min(mean_prominence / (self.prom_min * 2), 1.0) if mean_prominence > 0 else 0
+        
+        # Combinar ambos scores (promedio ponderado: 60% cantidad, 40% prominencia)
+        confidence = 0.6 * peaks_score + 0.4 * prom_score
+        
+        # Si la predicción es -1 (ripple detectado), usar la confianza directamente
+        # Si la predicción es 1 (sin ripple), invertir la confianza
+        if prediction == 1:  # Sin ripple
+            confidence = 1.0 - confidence
+        
+        # Asegurar un mínimo de confianza (por ejemplo, 0.5) para evitar valores muy bajos
+        confidence = max(0.5, min(1.0, confidence))
+        
+        return round(confidence * 100, 2)
 
 class HighestPointInMiddleRule(Rule):
 
@@ -191,8 +238,6 @@ class HighestPointInMiddleRule(Rule):
     def computeConfidence(self, signal, prediction) -> float:
         return 100
 
-
-
 class PreTraiendModelRule(Rule):
 
     def __init__(self, model_path, range_path, name):
@@ -216,7 +261,6 @@ class PreTraiendModelRule(Rule):
             conf_scaled = 1 - conf_scaled
 
         return round(conf_scaled * 100, 2)
-
 
 class NoiseThresholdRule(Rule):
 
@@ -297,8 +341,37 @@ class GaussianShapeRule(Rule):
             return -1
 
     def computeConfidence(self, signal, prediction):
-
-        return 100
+        """
+        Confianza basada en la distancia del RMSE al threshold.
+        """
+        # Generar freqs normalizados
+        n = len(signal)
+        freqs = np.linspace(0, 1, n)
+        powers = np.array(signal, dtype=float)
+        
+        # Recalcular RMSE
+        f_uniform, y_interp = self.reinterpolar(freqs, powers)
+        x_norm = (f_uniform - f_uniform.mean()) / (f_uniform.std() + 1e-12)
+        y_gauss = self.gauss_global(x_norm)
+        rmse = np.sqrt(np.mean((y_interp - y_gauss) ** 2))
+        
+        # Mapear RMSE a confianza (similar a SymmetryRule)
+        # RMSE muy bajo (< threshold) → alta confianza en normal
+        # RMSE muy alto (> threshold*2) → alta confianza en anómalo
+        if rmse < self.threshold_rmse:
+            # Normal: confianza aumenta cuando RMSE disminuye
+            conf = 1.0 - (rmse / self.threshold_rmse) * 0.4  # De 1.0 a 0.6
+        else:
+            # Anómalo: confianza aumenta cuando RMSE aumenta
+            excess_ratio = (rmse - self.threshold_rmse) / self.threshold_rmse
+            conf = 0.6 + min(excess_ratio, 1.0) * 0.4  # De 0.6 a 1.0
+        
+        # Invertir si prediction == 1 (normal)
+        if prediction == 1:
+            conf = 1.0 - conf
+        
+        conf = max(0.5, min(1.0, conf))
+        return round(conf * 100, 2)
 
 
 class PeakRule(Rule):
@@ -344,8 +417,41 @@ class PeakRule(Rule):
         return 1  # Normal
 
     def computeConfidence(self, signal, prediction) -> float:
-        # Puedes implementar una lógica de confianza más adelante
-        return 100
+        """
+        Confianza basada en qué tan lejos está la diferencia máxima del threshold.
+        """
+        signal = normalize_powers_array(signal)
+        
+        if len(signal) < self.long_window:
+            return 50.0  # Confianza baja si no hay suficientes datos
+        
+        # Recalcular diff_db
+        mean_short = uniform_filter1d(signal, size=self.short_window, mode="reflect")
+        mean_long = uniform_filter1d(signal, size=self.long_window, mode="reflect")
+        diff_db = mean_short - mean_long
+        
+        # Obtener la diferencia máxima
+        max_diff = np.max(diff_db)
+        
+        # Mapear max_diff a confianza
+        # Si max_diff < threshold: confianza alta en normal (cuanto más bajo, más confianza)
+        # Si max_diff >= threshold: confianza alta en anomalía (cuanto más alto, más confianza)
+        if max_diff < self.db_threshold:
+            # Normal: confianza aumenta cuando max_diff disminuye
+            # Normalizar: max_diff de 0 a threshold → confianza de 1.0 a 0.6
+            conf = 1.0 - (max_diff / self.db_threshold) * 0.4  # De 1.0 a 0.6
+        else:
+            # Anómalo: confianza aumenta cuando max_diff aumenta
+            # Normalizar: max_diff de threshold a threshold*2 → confianza de 0.6 a 1.0
+            excess_ratio = (max_diff - self.db_threshold) / self.db_threshold
+            conf = 0.6 + min(excess_ratio, 1.0) * 0.4  # De 0.6 a 1.0
+        
+        # Invertir si prediction == 1 (normal)
+        if prediction == 1:
+            conf = 1.0 - conf
+        
+        conf = max(0.5, min(1.0, conf))
+        return round(conf * 100, 2)
 
 class XGboostRule(Rule):
 
