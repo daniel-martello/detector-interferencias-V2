@@ -933,7 +933,7 @@ def extract_morpho_features(x):
 
 class MultiModalRule(Rule):
 
-    def __init__(self, max_allowed_multicuts=4, levels=30):
+    def __init__(self, max_allowed_multicuts=3, levels=30):
         super().__init__("MultiModalRule")
         self.max_allowed_multicuts = max_allowed_multicuts
         self.num_levels = levels
