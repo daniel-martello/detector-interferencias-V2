@@ -867,3 +867,68 @@ def extract_morpho_features(x):
             mean_level,
             std_level
         ])
+
+
+class MultiModalRule(Rule):
+
+    def __init__(self, max_allowed_multicuts=3, levels=30):
+        super().__init__("MultiModalRule")
+        self.max_allowed_multicuts = max_allowed_multicuts
+        self.num_levels = levels
+
+    def _smooth_and_norm(self, y):
+        y = np.array(y, dtype=float)
+
+        # Suavizado leve (opcional)
+        w = min(len(y) // 30 | 1, 51)
+        if w >= 5:
+            y = savgol_filter(y, w, 3)
+
+        # Normalización a [0, 1]
+        y -= y.min()
+        if y.max() > 0:
+            y /= y.max()
+
+        return y
+
+    def _count_components(self, mask):
+        # Cuenta cuántos bloques True hay
+        return int(np.sum((~mask[:-1] & mask[1:])) + (mask[0]))
+
+    def apply(self, data) -> int:
+        y = self._smooth_and_norm(data["powers"])
+
+        levels = np.linspace(0.2, 0.85, self.num_levels)
+        multicuts = 0
+
+        for L in levels:
+            mask = (y >= L)
+            compon = self._count_components(mask)
+
+            # Normal: compon = 1 (un solo intervalo)
+            if compon >= 2:
+                multicuts += 1
+
+        self.last_metrics = {
+            "multicuts": multicuts
+        }
+
+        # Regla final simple
+        if multicuts > self.max_allowed_multicuts:
+            return -1  # anomalía
+        else:
+            return 1  # normal
+
+    def computeConfidence(self, signal, prediction) -> float:
+        if not hasattr(self, "last_metrics"):
+            return 0.5
+
+        multicuts = self.last_metrics["multicuts"]
+
+        # A más multicortes, más confianza en anomalía
+        if prediction == -1:
+            conf = np.tanh((multicuts - self.max_allowed_multicuts) / 3)
+        else:
+            conf = np.tanh((self.max_allowed_multicuts - multicuts) / 3)
+
+        return float(max(0.0, min(1.0, conf)))
