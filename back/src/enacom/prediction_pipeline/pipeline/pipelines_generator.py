@@ -1,7 +1,7 @@
 from pathlib import Path
 from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
 from back.src.enacom.prediction_pipeline.rule.rules import PreTraiendModelRule, \
-    NoiseThresholdRule, PeakRule, GaussianShapeRule, HighestPointInMiddleRule, RippleRule, MultiModalRule
+    NoiseThresholdRule, PeakRule, GaussianShapeRule, HighestPointInMiddleRule, RippleRule, MultiModalRule, AsymmetryRule
 from back.src.enacom.prediction_pipeline.rule.modulated_sound_rules import StereoModulatedSilenceRule
 
 API_DIR = Path(__file__).resolve().parent
@@ -41,6 +41,7 @@ def get_fm_250_pipeline():
         RippleRule(),
         MultiModalRule(),
        # OscillatoryInterferenceRule(),
+        AsymmetryRule(),
         HighestPointInMiddleRule(),
        # PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH, name="isolation forest rule"),
        # XGboostRule(model_path=FM_250_XGBOOST_MODEL_PATH, range_path=FM_250_XGBOOST_RANGE_PATH, name="XGBOOST"),

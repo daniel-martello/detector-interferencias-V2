@@ -26,29 +26,91 @@ def normalize_powers_array(powers):
 
 class SymmetryRule(Rule):
 
-    def __init__(self, threshold=0.50):
+    def __init__(self, smooth_window=101 ,polyorder=3, threshold=0.75,windowsize=32):
         super().__init__("symmetry")
         self.threshold = threshold
+        self.smooth_window = smooth_window
+        self.polyorder = polyorder
+        self.window_size = windowsize
+
+
+    def detectar_ripple(self, y):
+        """
+        Devuelve:
+            ripple_detectado (True/False)
+            n_peaks (cantidad de picos prominentes)
+        """
+
+        y = np.array(y, dtype=float)
+        n = len(y)
+        # -----------------------------------
+        # 1) Suavizado Savitzky-Golay (envelope)
+        # -----------------------------------
+        win = self.smooth_window
+
+
+        # tamaño válido
+        if win >= n:
+            win = n - 1 if n % 2 == 0 else n
+        if win % 2 == 0:
+            win += 1
+
+
+        envelope = savgol_filter(y, win, self.polyorder)
+
+        # -----------------------------------
+        # 2) Residuo y valor absoluto
+        # -----------------------------------
+        resid = y - envelope
+        resid_abs = np.abs(resid)
+        return resid_abs
 
     def apply(self, data):
-        x = np.array(data["powers"], dtype=float)
+        y = np.array(data["powers"], dtype=float)
+        x = self.detectar_ripple(y)
 
         mid = len(x) // 2
         left = x[:mid]
         right = x[mid:][::-1]
 
-        # normalización interna para comparar forma, no amplitud
+        m = (len(left) // self.window_size) * self.window_size
+        left = left[:m]
+        right = right[:m]
+
+        # ---- 2. dividir en ventanas ----
+        L = left.reshape(-1, self.window_size)
+        R = right.reshape(-1, self.window_size)
+
+        # ---- 3. diferencia por ventana ----
+        diffs = np.mean(np.abs(L - R), axis=1)
+        print("max: ",max(diffs))
+
+        # ---- 4. si alguna ventana excede el threshold ⇒ ANOMALÍA ----
+        if np.any(diffs > self.threshold):
+            return -1
+        return 1
+
+
+
+    def computeConfidence(self, signal, prediction):
+        # confianza: qué tan lejos estoy del threshold
+        mid = len(signal) // 2
+        left = signal[:mid]
+        right = signal[mid:][::-1]
+
         left_n = (left - left.mean()) / (left.std() + 1e-9)
         right_n = (right - right.mean()) / (right.std() + 1e-9)
 
         rmse = np.sqrt(np.mean((left_n - right_n)**2))
 
-        passed = rmse < self.threshold
+        # mapea RMSE a un valor de 0 a 1
+        conf = 1 - min(rmse / (self.threshold*2), 1)
 
-        if passed:
-            return 1
-        else:
-            return -1
+        # si pred es ANOMALIA (-1)
+        if prediction == -1:
+            conf = 1 - conf
+
+        return round(conf, 2)
 
 
 
@@ -932,3 +994,114 @@ class MultiModalRule(Rule):
             conf = np.tanh((self.max_allowed_multicuts - multicuts) / 3)
 
         return float(max(0.0, min(1.0, conf)))
+
+class AsymmetryRule(Rule):
+
+    def __init__(self, side_len=600, offset=100, threshold=0.16):
+        super().__init__("asymmetry")
+        self.side_len = side_len
+        self.offset = offset
+        self.threshold = threshold
+
+    # ======================================================
+    # Helpers EXACTOS del script
+    # ======================================================
+    def _extraer_amplitud(self, signal):
+        signal = np.array(signal)
+        if signal.ndim == 2:
+            return signal[:, 1]
+        return signal
+
+    def _detrend_cuadratico(self, y):
+        n = len(y)
+        x = np.arange(n)
+
+        coeffs = np.polyfit(x, y, 2)
+        trend  = np.polyval(coeffs, x)
+
+        y_d = y - trend
+        return y_d, coeffs
+
+    def _suavizar_sg(self, y_norm):
+        # MISMA FIRMA QUE EL SCRIPT
+        return savgol_filter(y_norm, window_length=31, polyorder=3)
+
+    # ======================================================
+    # APPLY → devuelve 1 (normal) o -1 (anómala)
+    # ======================================================
+    def apply(self, data):
+
+        # -------------------------
+        # 1) Preprocesamiento
+        # -------------------------
+        y = self._extraer_amplitud(data["powers"]).astype(float)
+
+        # normalización global EXACTA al script
+        y_norm = (y - y.mean()) / (y.std() + 1e-12)
+
+        # suavizado SG EXACTO al script
+        y_smooth = self._suavizar_sg(y_norm)
+
+        N = len(y_smooth)
+        off = self.offset
+        L   = self.side_len
+
+        # -------------------------
+        # 2) Cortes EXACTOS
+        # -------------------------
+        left_raw  = y_smooth[off : off + L]
+        right_raw = y_smooth[-off - L : -off][::-1]
+
+        # -------------------------
+        # 3) Detrend cuadrático EXACTO
+        # -------------------------
+        left,  _ = self._detrend_cuadratico(left_raw)
+        right, _ = self._detrend_cuadratico(right_raw)
+
+        # -------------------------
+        # 4) Métrica EXACTA DEL SCRIPT
+        #    (sin normalización individual)
+        # -------------------------
+
+        rmse = np.sqrt(np.mean((left - right)**2))
+        print("Symmetry RMSE:", rmse)
+        # -------------------------
+        # 5) Clasificación
+        # -------------------------
+        return 1 if rmse < self.threshold else -1
+
+
+    # ======================================================
+    # computeConfidence → mismo estilo que otras reglas
+    # ======================================================
+    def computeConfidence(self, signal, prediction):
+
+        y = self._extraer_amplitud(signal).astype(float)
+
+        # normalización EXACTA al script
+        y_norm = (y - y.mean()) / (y.std() + 1e-12)
+
+        # suavizado SG EXACTO
+        y_smooth = self._suavizar_sg(y_norm)
+
+        N = len(y_smooth)
+        off = self.offset
+        L   = self.side_len
+
+        # costados EXACTOS
+        left_raw  = y_smooth[off : off + L]
+        right_raw = y_smooth[-off - L : -off][::-1]
+
+        left,  _ = self._detrend_cuadratico(left_raw)
+        right, _ = self._detrend_cuadratico(right_raw)
+
+        rmse = np.sqrt(np.mean((left - right)**2))
+
+        # mapeo simple a confianza ∈ [0,1]
+        conf = 1 - min(rmse / (self.threshold * 2), 1)
+
+        # invertir si es anómala
+        if prediction == -1:
+            conf = 1 - conf
+
+        return round(conf, 2)
