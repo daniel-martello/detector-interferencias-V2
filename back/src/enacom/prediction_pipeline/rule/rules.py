@@ -960,7 +960,7 @@ class MultiModalRule(Rule):
     def apply(self, data) -> int:
         y = self._smooth_and_norm(data["powers"])
 
-        levels = np.linspace(0.2, 0.85, self.num_levels)
+        levels = np.linspace(0.35, 0.85, self.num_levels)
         multicuts = 0
 
         for L in levels:
