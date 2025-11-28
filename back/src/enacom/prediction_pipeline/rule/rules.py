@@ -1107,10 +1107,111 @@ class AsymmetryRule(Rule):
 
         return round(conf, 2)
 
+class GaussianGMMRule(Rule):
+    """
+    Regla basada en Gaussian Mixture Model.
+    Usa score_samples para calcular log-likelihood y determinar si es normal o anomalía.
+    Retorna: -1 (anomalía) o 1 (normal)
+    """
+    
+    def __init__(self, model_path, name="Gaussian GMM Rule", threshold_percentile=10):
+        super().__init__(name)
+        # Cargar modelo (puede ser .pkl o .joblib)
+        if model_path.suffix == '.pkl':
+            with open(model_path, 'rb') as f:
+                model_dict = pickle.load(f)
+        else:
+            model_dict = joblib.load(model_path)
+        
+        self.model = model_dict['model']
+        self.scaler = model_dict['scaler']
+        self.threshold_percentile = threshold_percentile
+        self.target_length = 1000  # Longitud estándar usada en entrenamiento
+        
+        # Cargar umbral guardado durante el entrenamiento (si existe)
+        if 'threshold' in model_dict:
+            self.threshold = model_dict['threshold']
+        else:
+            # Umbral por defecto si no está guardado
+            self.threshold = 5660.0
+    
+    def _normalize_signal_length(self, signal):
+        """Normaliza la señal a la longitud estándar (1000 puntos)."""
+        if len(signal) == self.target_length:
+            return signal
+        
+        # Interpolar a longitud fija
+        signal_interp = np.interp(
+            np.linspace(0, len(signal) - 1, self.target_length),
+            np.arange(len(signal)),
+            signal
+        )
+        return signal_interp
+    
+    def apply(self, data) -> int:
+        """
+        Aplica el modelo Gaussian GMM.
+        Retorna: -1 (anomalía) o 1 (normal)
+        """
+        signal = normalize_powers_array(data["powers"])
+        
+        # Normalizar longitud
+        signal_normalized = self._normalize_signal_length(signal)
+        
+        # Escalar
+        signal_scaled = self.scaler.transform(signal_normalized.reshape(1, -1))
+        
+        # Calcular log-likelihood
+        score = self.model.score_samples(signal_scaled)[0]
+        
+        # Usar umbral guardado durante el entrenamiento
+        # Para Gaussian GMM, scores más bajos indican menor probabilidad (anomalía)
+        # Si el score está por debajo del umbral, es anomalía
+        if score < self.threshold:
+            return -1  # Anomalía
+        else:
+            return 1   # Normal
+    
+    def computeConfidence(self, signal, prediction) -> float:
+        """
+        Calcula la confianza basada en el log-likelihood score.
+        """
+        signal = normalize_powers_array(signal)
+        
+        # Normalizar longitud
+        signal_normalized = self._normalize_signal_length(signal)
+        
+        # Escalar
+        signal_scaled = self.scaler.transform(signal_normalized.reshape(1, -1))
+        
+        # Calcular log-likelihood
+        score = self.model.score_samples(signal_scaled)[0]
+        
+        # Normalizar score a [0, 1] usando percentiles
+        # Para Gaussian GMM, los scores son log-likelihoods que pueden ser positivos o negativos
+        # Usar un rango típico de scores para normalizar
+        # Estos valores podrían ajustarse basándose en estadísticas del entrenamiento
+        min_score = 5000  # Valor mínimo esperado (basado en entrenamiento: ~5700)
+        max_score = 6000  # Valor máximo esperado
+        
+        # Normalizar
+        score_norm = (score - min_score) / (max_score - min_score + 1e-9)
+        score_norm = np.clip(score_norm, 0, 1)
+        
+        # Si es normal (pred=1), confianza alta = score alto
+        # Si es anomalía (pred=-1), confianza alta = score bajo
+        if prediction == 1:  # Normal
+            confidence = score_norm
+        else:  # Anomalía
+            confidence = 1 - score_norm
+        
+        return round(confidence * 100, 2)
+
 class BayesianGMMRule(Rule):
     """
     Regla basada en Bayesian Gaussian Mixture Model.
     Usa score_samples para calcular log-likelihood y determinar si es normal o anomalía.
+    DEPRECATED: Usar GaussianGMMRule en su lugar.
     """
     
     def __init__(self, model_path, name="Bayesian GMM Rule", threshold_percentile=10):
