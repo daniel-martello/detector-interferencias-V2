@@ -1,7 +1,10 @@
 from pathlib import Path
+
+from scipy.spatial.distance import mahalanobis
+
 from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
 from back.src.enacom.prediction_pipeline.rule.rules import PreTraiendModelRule, \
-    NoiseThresholdRule, PeakRule, GaussianShapeRule, HighestPointInMiddleRule,IsolationForestRule ,RippleRule, MultiModalRule, AsymmetryRule, GaussianGMMRule
+    NoiseThresholdRule, PeakRule, GaussianShapeRule, MahalanobisFMRule, HighestPointInMiddleRule,IsolationForestRule ,RippleRule, MultiModalRule, AsymmetryRule, GaussianGMMRule
 from back.src.enacom.prediction_pipeline.rule.modulated_sound_rules import StereoModulatedSilenceRule
 
 API_DIR = Path(__file__).resolve().parent
@@ -19,6 +22,7 @@ FM_250_XGBOOST_RANGE_PATH = API_DIR / "xgboost_range.joblib"
 GMM_MODEL_PATH = API_DIR / "unsupervised_models" / "density_gmm.pkl"
 IF_MODEL_PATH_2 = API_DIR / "unsupervised_models" / "if_model.joblib"
 IF_RANGE_PATH_2 = API_DIR / "unsupervised_models" / "if_range.joblib"
+MAHALANOBIS_MODEL_PATH = API_DIR / "unsupervised_models" / "mahalanobis_v2.joblib"
 
 def get_fm_pipeline():
     rules = [
@@ -35,6 +39,7 @@ def get_sma_pipeline():
     return Pipeline(rules)
 
 def get_fm_250_pipeline():
+    mahalanobis = MahalanobisFMRule(model_path=MAHALANOBIS_MODEL_PATH)
     rules = [
         StereoModulatedSilenceRule(),
         NoiseThresholdRule(),

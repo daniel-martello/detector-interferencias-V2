@@ -1405,3 +1405,143 @@ class IsolationForestRule(Rule):
             return round(score_norm * 100, 2)
         else:                   # anomalía
             return round((1 - score_norm) * 100, 2)
+
+import numpy as np
+from scipy.signal import savgol_filter, find_peaks
+from scipy.stats import skew, kurtosis, entropy as scipy_entropy
+
+
+
+import numpy as np
+from scipy.signal import savgol_filter
+from scipy.stats import entropy as scipy_entropy
+import joblib
+
+
+import numpy as np
+from abc import ABC, abstractmethod
+import joblib
+from scipy.stats import kurtosis, skew
+from scipy.signal import savgol_filter
+from scipy.integrate import simpson
+
+
+class MahalanobisFMRule(Rule):
+
+    def __init__(self, model_path, name="MahalanobisFMRule"):
+        super().__init__(name)
+
+        obj = joblib.load(model_path)
+
+        self.scaler = obj["scaler"]
+        self.pca = obj["pca"]
+        self.mu = obj["mu"]
+        self.cov_inv = obj["cov_inv"]
+        self.threshold = float(obj["thr"])
+
+    # --------------------------------------------------------------------
+    #                     PREPROCESAMIENTO
+    # --------------------------------------------------------------------
+
+    def extract_y(self, signal):
+        """Acepta Nx2 o vector 1D"""
+        if signal.ndim == 1:
+            return signal.astype(float)
+        return signal[:, 1].astype(float)
+
+    # --------------------------------------------------------------------
+    #                     FEATURES GLOBALES
+    # --------------------------------------------------------------------
+
+    def extract_global_features(self, x):
+        return [
+            np.mean(x),
+            np.std(x),
+            np.max(x),
+            np.min(x),
+            skew(x),
+            kurtosis(x),
+            np.mean(np.abs(np.diff(x))),
+            np.std(np.diff(x))
+        ]
+
+    # --------------------------------------------------------------------
+    #                     FEATURES LOCALES
+    #                      (window = 200)
+    # --------------------------------------------------------------------
+
+    def extract_local_features(self, x, window=200):
+        N = len(x)
+        mid = N // 2
+
+        left = x[mid - window: mid]
+        right = x[mid: mid + window]
+
+        if len(left) != window or len(right) != window:
+            return [0, 0, 0]
+
+        L = savgol_filter(left, 31, 3)
+        R = savgol_filter(right, 31, 3)
+
+        # 1) peak shift
+        peak_shift = np.argmax(L) - np.argmax(R)
+
+        # 2) area asymmetry
+        area_asym = simpson(L) - simpson(R)
+
+        # 3) slope bias
+        slope_bias = np.mean(np.abs(np.diff(L))) - np.mean(np.abs(np.diff(R)))
+
+        return [peak_shift, area_asym, slope_bias]
+
+    # --------------------------------------------------------------------
+    #                      FEATURE EXTRACTION COMPLETO
+    # --------------------------------------------------------------------
+
+    def extract_features(self, x):
+        """Produce exactamente 11 features como en entrenamiento."""
+        feats = self.extract_global_features(x)
+        feats += self.extract_local_features(x, window=200)
+        return np.array(feats, dtype=float).reshape(1, -1)
+
+    # --------------------------------------------------------------------
+    #                            APPLY
+    # --------------------------------------------------------------------
+
+    def apply(self, data):
+        """
+        Retorna 1 (normal) o -1 (anomalia)
+        """
+
+        y = self.extract_y(data["powers"])
+
+        # Extraer features
+        feats = self.extract_features(y)      # (1, 11)
+
+        # scaler → pca
+        z = self.scaler.transform(feats)      # (1, 11)
+        z = self.pca.transform(z)[0]          # (8,)
+
+        # distancia de Mahalanobis
+        diff = z - self.mu
+        d2 = float(diff.T @ self.cov_inv @ diff)
+        self.last_d2 = d2
+
+        # decisión
+        return -1 if d2 > self.threshold else 1
+
+    # --------------------------------------------------------------------
+    #                         COMPUTE CONFIDENCE
+    # --------------------------------------------------------------------
+
+    def computeConfidence(self, signal, prediction):
+        if not hasattr(self, "last_d2"):
+            return 0.5
+
+        d2 = self.last_d2
+        thr = self.threshold
+
+        if prediction == -1:  # anomalía
+            return float(np.clip((d2 / thr) - 1, 0, 1))
+        else:                 # normal
+            return float(np.clip(1 - (d2 / thr), 0, 1))
