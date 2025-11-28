@@ -1228,8 +1228,13 @@ class IsolationForestRule(Rule):
     # ==========================================================
 
     def extraer_amplitud(self, signal):
-        """Recibe Nx2 (freq, nivel), devuelve vector 1D del nivel normalizado."""
-        return np.asarray(signal[:, 1], dtype=float)
+        """Recibe array 1D o Nx2 (freq, nivel), devuelve vector 1D del nivel."""
+        signal = np.asarray(signal, dtype=float)
+        # Si es 2D (Nx2), extraer la segunda columna
+        if signal.ndim == 2 and signal.shape[1] == 2:
+            return signal[:, 1]
+        # Si es 1D, devolverlo directamente
+        return signal.flatten()
 
     def detrend_lineal(self, y):
         """Quita pendiente lineal."""
@@ -1356,13 +1361,14 @@ class IsolationForestRule(Rule):
 
     def apply(self, data) -> int:
         """
-        data["signal"]: matriz Nx2 (freq, power)
+        data["powers"]: array 1D de potencias
         Isolation Forest devuelve:
          1  = normal
         -1  = anomalía
         """
         # Preprocesamiento FM
-        normalized_signal = self.preprocesar_signal(data["signal"])
+        signal = normalize_powers_array(data["powers"])
+        normalized_signal = self.preprocesar_signal(signal)
 
         # Features
         features = self.extract_features(normalized_signal)
@@ -1378,9 +1384,14 @@ class IsolationForestRule(Rule):
 
     def computeConfidence(self, signal, prediction) -> float:
         """
-        signal: matriz Nx2
+        signal: array 1D de potencias
         score_samples() → score continuo
         """
+        # Asegurar que signal es un array 1D
+        if isinstance(signal, np.ndarray):
+            signal = np.asarray(signal, dtype=float).flatten()
+        else:
+            signal = normalize_powers_array(signal)
         normalized_signal = self.preprocesar_signal(signal)
         features = self.extract_features(normalized_signal)
 
@@ -1391,6 +1402,6 @@ class IsolationForestRule(Rule):
         score_norm = float(np.clip(score_norm, 0, 1))
 
         if prediction == 1:     # normal
-            return score_norm
+            return round(score_norm * 100, 2)
         else:                   # anomalía
-            return 1 - score_norm
+            return round((1 - score_norm) * 100, 2)
