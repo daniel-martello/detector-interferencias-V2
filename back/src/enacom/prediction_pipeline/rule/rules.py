@@ -1445,6 +1445,7 @@ class MahalanobisFMRule(Rule):
 
     def extract_y(self, signal):
         """Acepta Nx2 o vector 1D"""
+        signal = np.asarray(signal, dtype=float)
         if signal.ndim == 1:
             return signal.astype(float)
         return signal[:, 1].astype(float)
