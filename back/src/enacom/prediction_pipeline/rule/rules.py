@@ -1207,100 +1207,190 @@ class GaussianGMMRule(Rule):
         
         return round(confidence * 100, 2)
 
-class BayesianGMMRule(Rule):
-    """
-    Regla basada en Bayesian Gaussian Mixture Model.
-    Usa score_samples para calcular log-likelihood y determinar si es normal o anomalía.
-    DEPRECATED: Usar GaussianGMMRule en su lugar.
-    """
-    
-    def __init__(self, model_path, name="Bayesian GMM Rule", threshold_percentile=10):
+
+
+import joblib
+import numpy as np
+from scipy.signal import savgol_filter, find_peaks
+from scipy.stats import skew, kurtosis
+from scipy.stats import entropy as scipy_entropy
+
+
+class IsolationForestRule(Rule):
+
+    def __init__(self, model_path, range_path, name):
         super().__init__(name)
-        # Cargar modelo (puede ser .pkl o .joblib)
-        if model_path.suffix == '.pkl':
-            with open(model_path, 'rb') as f:
-                model_dict = pickle.load(f)
-        else:
-            model_dict = joblib.load(model_path)
-        
-        self.model = model_dict['model']
-        self.scaler = model_dict['scaler']
-        self.threshold_percentile = threshold_percentile
-        self.target_length = 1000  # Longitud estándar usada en entrenamiento
-        
-        # Calcular umbral usando datos de entrenamiento (si es posible)
-        # Por ahora usaremos un umbral dinámico basado en percentil
-    
-    def _normalize_signal_length(self, signal):
-        """Normaliza la señal a la longitud estándar (1000 puntos)."""
-        if len(signal) == self.target_length:
-            return signal
-        
-        # Interpolar a longitud fija
-        signal_interp = np.interp(
-            np.linspace(0, len(signal) - 1, self.target_length),
-            np.arange(len(signal)),
-            signal
-        )
-        return signal_interp
-    
+        self.model = joblib.load(model_path)   # Isolation Forest entrenado
+        self.range = joblib.load(range_path)   # dict {"min":..., "max":...}
+
+    # ==========================================================
+    #        -------------   PREPROCESAMIENTO   -------------
+    # ==========================================================
+
+    def extraer_amplitud(self, signal):
+        """Recibe Nx2 (freq, nivel), devuelve vector 1D del nivel normalizado."""
+        return np.asarray(signal[:, 1], dtype=float)
+
+    def detrend_lineal(self, y):
+        """Quita pendiente lineal."""
+        n = len(y)
+        x = np.arange(n)
+        a, b = np.polyfit(x, y, 1)
+        trend = a * x + b
+        return y - trend
+
+    def suavizar(self, y, window=31, polyorder=3):
+        """Suavizado opcional Savitzky-Golay."""
+        if window >= len(y):
+            return y
+        return savgol_filter(y, window, polyorder)
+
+    def normalizar_por_senal(self, y):
+        """Media 0, desvío 1."""
+        mu = y.mean()
+        sigma = y.std() + 1e-8
+        return (y - mu) / sigma
+
+    def preprocesar_signal(self, signal, smooth=False):
+        """
+        Pipeline FM:
+        1) Extraer amplitud
+        2) Detrend lineal
+        3) Suavizado opcional
+        4) Normalización por señal
+        """
+        y = self.extraer_amplitud(signal)
+        y = self.detrend_lineal(y)
+
+        if smooth:
+            y = self.suavizar(y)
+
+        y = self.normalizar_por_senal(y)
+        return y
+
+    # ==========================================================
+    #        -------------   FEATURE ENGINEERING   -------------
+    # ==========================================================
+
+    def extract_features(self, y):
+        """
+        Extrae 12 features óptimas para espectros FM.
+        """
+        y = np.asarray(y)
+        N = len(y)
+
+        # Pico
+        peak_idx = np.argmax(y)
+        peak_val = y[peak_idx]
+
+        # FWHM
+        half = peak_val / 2
+        left = np.where(y[:peak_idx] <= half)[0]
+        right = np.where(y[peak_idx:] <= half)[0]
+
+        fwhm_left = peak_idx - left[-1] if len(left) > 0 else 0
+        fwhm_right = right[0] if len(right) > 0 else 0
+        fwhm = fwhm_left + fwhm_right
+
+        # Ripple
+        ripple_peaks, _ = find_peaks(y, distance=5)
+        ripple_count = len(ripple_peaks)
+
+        # RMS residual
+        smooth = savgol_filter(y, 31, 3)
+        residual = y - smooth
+        rms_residual = np.sqrt(np.mean(residual**2))
+
+        # Simetría
+        left_side = y[:peak_idx]
+        right_side = y[peak_idx:]
+        L = min(len(left_side), len(right_side))
+        corr = np.corrcoef(left_side[:L], right_side[:L])[0, 1] if L > 0 else 0
+
+        # Asimetría global
+        sk = skew(y)
+        kt = kurtosis(y)
+
+        # Peak-to-peak
+        ptp_amp = np.max(y) - np.min(y)
+
+        # Core energy ratio
+        core_radius = 40
+        i0 = max(0, peak_idx - core_radius)
+        i1 = min(N, peak_idx + core_radius)
+        core_energy = np.sum(y[i0:i1]**2)
+        total_energy = np.sum(y**2) + 1e-8
+        core_ratio = core_energy / total_energy
+
+        # Asimetría del ancho
+        asym_ratio = fwhm_left / (fwhm_right + 1e-8)
+
+        # FFT centroid (real)
+        freqs = np.arange(N)
+        energy = y**2
+        fft_centroid = np.sum(freqs * energy) / (np.sum(energy) + 1e-8)
+
+        # Entropía espectral
+        p = np.abs(y)
+        p = p / (np.sum(p) + 1e-12)
+        spec_entropy = scipy_entropy(p)
+
+        return np.array([
+            peak_val,
+            fwhm,
+            ripple_count,
+            rms_residual,
+            corr,
+            sk,
+            kt,
+            ptp_amp,
+            core_ratio,
+            asym_ratio,
+            fft_centroid,
+            spec_entropy
+        ])
+
+    # ==========================================================
+    #                     APPLY (PREDICCIÓN)
+    # ==========================================================
+
     def apply(self, data) -> int:
         """
-        Aplica el modelo Bayesian GMM.
-        Retorna: 1 (normal) o -1 (anomalía)
+        data["signal"]: matriz Nx2 (freq, power)
+        Isolation Forest devuelve:
+         1  = normal
+        -1  = anomalía
         """
-        signal = normalize_powers_array(data["powers"])
-        
-        # Normalizar longitud
-        signal_normalized = self._normalize_signal_length(signal)
-        
-        # Escalar
-        signal_scaled = self.scaler.transform(signal_normalized.reshape(1, -1))
-        
-        # Calcular log-likelihood
-        score = self.model.score_samples(signal_scaled)[0]
-        
-        # Usar umbral basado en percentil (10% más bajo = anomalía)
-        # Para una implementación más robusta, podrías guardar el umbral del entrenamiento
-        # Por ahora, usamos un umbral conservador
-        threshold = np.percentile([score], self.threshold_percentile)
-        
-        # Si el score está por debajo del umbral, es anomalía
-        if score < threshold:
-            return -1  # Anomalía
-        else:
-            return 1   # Normal
-    
+        # Preprocesamiento FM
+        normalized_signal = self.preprocesar_signal(data["signal"])
+
+        # Features
+        features = self.extract_features(normalized_signal)
+
+        # Predict
+        prediction = self.model.predict(features.reshape(1, -1))[0]
+
+        return prediction  # ✔ Convención igual a IF: 1 normal, -1 anómala
+
+    # ==========================================================
+    #                    CONFIDENCE SCORE
+    # ==========================================================
+
     def computeConfidence(self, signal, prediction) -> float:
         """
-        Calcula la confianza basada en el log-likelihood score.
+        signal: matriz Nx2
+        score_samples() → score continuo
         """
-        signal = normalize_powers_array(signal)
-        
-        # Normalizar longitud
-        signal_normalized = self._normalize_signal_length(signal)
-        
-        # Escalar
-        signal_scaled = self.scaler.transform(signal_normalized.reshape(1, -1))
-        
-        # Calcular log-likelihood
-        score = self.model.score_samples(signal_scaled)[0]
-        
-        # Normalizar score a [0, 1] usando percentiles
-        # Usar un rango típico de scores para normalizar
-        # Estos valores podrían ajustarse basándose en estadísticas del entrenamiento
-        min_score = -1000  # Valor mínimo esperado
-        max_score = 0      # Valor máximo esperado (log-likelihood suele ser negativo)
-        
-        # Normalizar
-        score_norm = (score - min_score) / (max_score - min_score + 1e-9)
-        score_norm = np.clip(score_norm, 0, 1)
-        
-        # Si es normal (pred=1), confianza alta = score alto
-        # Si es anomalía (pred=-1), confianza alta = score bajo
-        if prediction == 1:  # Normal
-            confidence = score_norm
-        else:  # Anomalía
-            confidence = 1 - score_norm
-        
-        return round(confidence * 100, 2)
+        normalized_signal = self.preprocesar_signal(signal)
+        features = self.extract_features(normalized_signal)
+
+        score_raw = self.model.score_samples(features.reshape(1, -1))[0]
+
+        # Normalización usando rango de TRAIN
+        score_norm = (score_raw - self.range["min"]) / (self.range["max"] - self.range["min"] + 1e-9)
+        score_norm = float(np.clip(score_norm, 0, 1))
+
+        if prediction == 1:     # normal
+            return score_norm
+        else:                   # anomalía
+            return 1 - score_norm
