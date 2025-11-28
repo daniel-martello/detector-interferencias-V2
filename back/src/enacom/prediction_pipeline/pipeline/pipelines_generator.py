@@ -1,7 +1,7 @@
 from pathlib import Path
 from back.src.enacom.prediction_pipeline.pipeline.pipeline import Pipeline
 from back.src.enacom.prediction_pipeline.rule.rules import PreTraiendModelRule, \
-    NoiseThresholdRule, PeakRule, GaussianShapeRule, HighestPointInMiddleRule, RippleRule, MultiModalRule, AsymmetryRule
+    NoiseThresholdRule, PeakRule, GaussianShapeRule, HighestPointInMiddleRule, RippleRule, MultiModalRule, AsymmetryRule, GaussianGMMRule
 from back.src.enacom.prediction_pipeline.rule.modulated_sound_rules import StereoModulatedSilenceRule
 
 API_DIR = Path(__file__).resolve().parent
@@ -16,6 +16,7 @@ FM_250_MODEL_PATH = API_DIR / "FM_250 (1).joblib"
 FM_250_RANGE_PATH = API_DIR / "FM_250_range (1).joblib"
 FM_250_XGBOOST_MODEL_PATH = API_DIR / "xgboost_model.joblib"
 FM_250_XGBOOST_RANGE_PATH = API_DIR / "xgboost_range.joblib"
+GMM_MODEL_PATH = API_DIR / "unsupervised_models" / "density_gmm.pkl"
 
 def get_fm_pipeline():
     rules = [
@@ -43,6 +44,7 @@ def get_fm_250_pipeline():
         MultiModalRule(),
        # OscillatoryInterferenceRule(),
         HighestPointInMiddleRule(),
+        GaussianGMMRule(model_path=GMM_MODEL_PATH, name="Gaussian GMM Rule"),
        # PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH, name="isolation forest rule"),
        # XGboostRule(model_path=FM_250_XGBOOST_MODEL_PATH, range_path=FM_250_XGBOOST_RANGE_PATH, name="XGBOOST"),
        # IFRule(model_path=FM_250_MODEL_PATH, range_path=FM_250_RANGE_PATH, name="Isolation Forest")
