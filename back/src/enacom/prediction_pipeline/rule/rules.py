@@ -1065,7 +1065,6 @@ class AsymmetryRule(Rule):
         # -------------------------
 
         rmse = np.sqrt(np.mean((left - right)**2))
-        print("Symmetry RMSE:", rmse)
         # -------------------------
         # 5) Clasificación
         # -------------------------

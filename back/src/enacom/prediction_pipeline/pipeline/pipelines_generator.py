@@ -52,7 +52,7 @@ def get_fm_250_pipeline():
        # OscillatoryInterferenceRule(),
         HighestPointInMiddleRule(),
         mahalanobis,
-        IsolationForestRule(model_path=IF_MODEL_PATH_2, range_path=IF_RANGE_PATH_2, name="Isolation Forest Rule"),
+       # IsolationForestRule(model_path=IF_MODEL_PATH_2, range_path=IF_RANGE_PATH_2, name="Isolation Forest Rule"),
        # GaussianGMMRule(model_path=GMM_MODEL_PATH, name="Gaussian GMM Rule"),
        # PreTraiendModelRule(model_path=IF_MODEL_PATH, range_path=FM_RANGE_PATH, name="isolation forest rule"),
        # XGboostRule(model_path=FM_250_XGBOOST_MODEL_PATH, range_path=FM_250_XGBOOST_RANGE_PATH, name="XGBOOST"),
