@@ -1,4 +1,5 @@
 .env
 /data/
 /anomaly_plots/
-/descargas_drive
+/descargas_drivetoken.json 
+*.json 
